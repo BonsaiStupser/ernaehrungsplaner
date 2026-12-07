@@ -1,0 +1,5 @@
+dist
+node_modules
+src/data/ingredients.json
+.cache
+src/data/recipes.json

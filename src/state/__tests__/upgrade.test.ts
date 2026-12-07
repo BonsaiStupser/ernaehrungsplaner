@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import { upgrade } from '../store';
+import { DEFAULT_SHOPPING } from '../../data/defaults';
+import { SEED_INGREDIENTS, SEED_RECIPES } from '../../data/seed';
+import type { Ingredient, Recipe } from '../../types';
+
+describe('Ältere Daten', () => {
+  it('verlegt den Haupteinkauf von Sonntag auf Samstag und benennt Rezepte um', () => {
+    const old = upgrade({
+      shopping: { ...DEFAULT_SHOPPING, mainTripDay: -1 },
+      favorites: ['lamm-koefte-couscous', 'putenhack-chili'],
+      plans: {
+        '2026-12-07': {
+          weekStart: '2026-12-07',
+          days: [{ abend: { recipeId: 'lamm-koefte-couscous', locked: true } }, {}, {}, {}, {}, {}, {}],
+        },
+      },
+    });
+    expect(old.shopping!.mainTripDay).toBe(-2);
+    expect(old.favorites).toEqual(['rinder-koefte-couscous', 'putenhack-chili']);
+    expect(old.plans!['2026-12-07'].days[0].abend).toEqual({ recipeId: 'rinder-koefte-couscous', locked: true });
+    expect(upgrade({ shopping: { ...DEFAULT_SHOPPING, mainTripDay: 1 } }).shopping!.mainTripDay).toBe(1);
+  });
+
+  it('Version 3: übernimmt alle Startdaten und behält eigene und geänderte Rezepte und Zutaten', () => {
+    const base = SEED_RECIPES[0];
+    const changed: Recipe = { ...base, ingredients: [{ ingredientId: 'ei', amount: 999, role: 'protein' }] };
+    const own: Recipe = { ...base, id: 'eigen-abc', name: 'Mein Rezept', origin: 'eigen' };
+    const ing = SEED_INGREDIENTS.find((i) => i.id === 'gurke')!;
+    const changedIng: Ingredient = { ...ing, shelfDays: 3, custom: false };
+    const ownIng: Ingredient = { ...ing, id: 'z-sahne', name: 'Sahne', custom: true };
+    const out = upgrade({
+      version: 2,
+      recipes: { [base.id]: changed, [own.id]: own },
+      ingredients: { gurke: changedIng, 'z-sahne': ownIng },
+      hiddenRecipes: [SEED_RECIPES[1].id],
+    });
+    expect(out.version).toBe(5);
+    expect(Object.keys(out.recipes!)).toHaveLength(SEED_RECIPES.length + 1);
+    // Version 4 verdoppelt eigene und geänderte Mengen (2 Portionen)
+    expect(out.recipes![base.id]).toEqual({
+      ...changed,
+      ingredients: [{ ingredientId: 'ei', amount: 1998, role: 'protein' }],
+      origin: 'basis',
+      modified: true,
+    });
+    expect(out.recipes![own.id]).toEqual({
+      ...own,
+      ingredients: own.ingredients.map((i) => ({ ...i, amount: Math.round(i.amount * 200) / 100 })),
+    });
+    expect(out.recipes![SEED_RECIPES[1].id]).toEqual(SEED_RECIPES[1]);
+    expect(out.hiddenRecipes).toEqual([SEED_RECIPES[1].id]);
+    expect(Object.keys(out.ingredients!)).toHaveLength(SEED_INGREDIENTS.length + 1);
+    expect(out.ingredients!.gurke).toEqual({ ...changedIng, modified: true });
+    expect(out.ingredients!['z-sahne']).toEqual(ownIng);
+  });
+
+  it('Version 4: verdoppelt Mengen, außer was schon für zwei eingetragen war', () => {
+    const r = (id: string, ings: [string, number][]): Recipe => ({
+      ...SEED_RECIPES[0],
+      id,
+      origin: 'basis',
+      modified: true,
+      ingredients: ings.map(([ingredientId, amount]) => ({ ingredientId, amount, role: 'protein' })),
+    });
+    const out = upgrade({
+      version: 3,
+      recipes: {
+        'schweinefilet-senf-joghurt-rosenkohl': r('schweinefilet-senf-joghurt-rosenkohl', [
+          ['schweinefilet', 620],
+          ['z-sahne', 200],
+          ['kartoffeln', 250],
+        ]),
+        'rinderhack-linsen-bolognese': r('rinderhack-linsen-bolognese', [
+          ['rinderhack', 250],
+          ['vknudeln', 125],
+        ]),
+        [SEED_RECIPES[2].id]: { ...SEED_RECIPES[2], ingredients: [{ ingredientId: 'ei', amount: 1, role: 'protein' }] },
+      },
+    });
+    const all = out.recipes as Record<string, Recipe>;
+    const amounts = (id: string) => all[id].ingredients.map((i) => i.amount);
+    expect(amounts('schweinefilet-senf-joghurt-rosenkohl')).toEqual([620, 200, 500]);
+    expect(amounts('rinderhack-linsen-bolognese')).toEqual([500, 250]);
+    // unverändertes Basisrezept kommt aus den Startdaten
+    expect(all[SEED_RECIPES[2].id]).toEqual(SEED_RECIPES[2]);
+  });
+
+  it('Version 5: Couscous statt Bulgur, normale Salzmengen und ganze Packungen auch in geänderten Rezepten', () => {
+    const seedIng = (id: string) => SEED_INGREDIENTS.find((i) => i.id === id)!;
+    const bulgur: Ingredient = { ...seedIng('couscous'), id: 'bulgur', name: 'Bulgur' };
+    const recipe: Recipe = {
+      ...SEED_RECIPES[0],
+      id: 'gefuellte-paprika-linsen-bulgur-feta',
+      name: 'Gefüllte Paprika mit Linsen, Bulgur und Feta',
+      origin: 'basis',
+      modified: true,
+      steps: ['Bulgur mit der gleichen Menge kochendem Wasser 10 Minuten quellen lassen.'],
+      tips: 'Schmeckt auch kalt. Salz sparen: Mehr Kräuter nehmen.',
+      ingredients: [
+        { ingredientId: 'bulgur', amount: 120, role: 'carb' },
+        { ingredientId: 'jodsalz', amount: 1.2, role: 'extra' },
+        { ingredientId: 'haehnchenbrust', amount: 400, role: 'protein' },
+        { ingredientId: 'zucchini', amount: 400, role: 'veg' },
+        { ingredientId: 'paprika', amount: 300, role: 'veg' },
+      ],
+    };
+    const unchanged = SEED_RECIPES.find((r) => r.id === 'haehnchen-paella')!;
+    const out = upgrade({
+      version: 4,
+      recipes: { [recipe.id]: recipe, 'haehnchen-paella': { ...unchanged, ingredients: [] } },
+      ingredients: {
+        bulgur,
+        rinderhack: { ...seedIng('rinderhack'), name: 'Rinderhackfleisch (max. 10 % Fett)' },
+        gurke: { ...seedIng('gurke'), shelfDays: 3, modified: true },
+      },
+      pantry: [{ ingredientId: 'bulgur', amount: 300 }],
+      favorites: ['gefuellte-paprika-linsen-bulgur-feta'],
+      plans: {
+        '2026-12-07': {
+          weekStart: '2026-12-07',
+          days: [
+            {
+              abend: {
+                recipeId: 'gefuellte-paprika-linsen-bulgur-feta',
+                swaps: [{ from: 'bulgur', to: 'quinoa' }],
+              },
+            },
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+          ],
+        },
+      },
+    });
+    const id = 'gefuellte-paprika-linsen-couscous-feta';
+    const r = out.recipes![id];
+    expect(r.name).toBe('Gefüllte Paprika mit Linsen, Couscous und Feta');
+    expect(r.steps).toEqual([
+      'Couscous mit der gleichen Menge kochendem Wasser übergießen und zugedeckt 5 Minuten quellen lassen.',
+    ]);
+    expect(r.tips).toBe('Schmeckt auch kalt.');
+    expect(r.ingredients.map((i) => [i.ingredientId, i.amount])).toEqual([
+      ['couscous', 120], // Lagerware: bleibt
+      ['jodsalz', 2], // gekürzte Startmenge → normal
+      ['haehnchenbrust', 600], // Fleisch: ganze Packung
+      ['zucchini', 500], // Frisches: ganze Packungen, höchstens ±25 %
+      ['paprika', 300], // Rest wäre > 25 %: bleibt, im Plan je Mahlzeit anpassbar
+    ]);
+    // geändertes Basisrezept bleibt geändert, unverändertes kommt aus den neuen Startdaten
+    expect(r.modified).toBe(true);
+    expect(out.recipes!['haehnchen-paella']).toEqual(unchanged);
+    expect(out.favorites).toEqual([id]);
+    expect(out.plans!['2026-12-07'].days[0].abend).toEqual({
+      recipeId: id,
+      swaps: [{ from: 'couscous', to: 'quinoa' }],
+    });
+    expect(out.pantry).toEqual([{ ingredientId: 'couscous', amount: 300 }]);
+    expect(out.ingredients!.bulgur).toBeUndefined();
+    expect(out.ingredients!.rinderhack.name).toBe('Rinderhackfleisch');
+    expect(out.ingredients!.gurke.shelfDays).toBe(3);
+  });
+
+  it('lässt Daten in Version 5 unverändert', () => {
+    const recipes = { x: { ...SEED_RECIPES[0], id: 'x' } };
+    expect(upgrade({ version: 5, recipes }).recipes).toEqual(recipes);
+  });
+});
