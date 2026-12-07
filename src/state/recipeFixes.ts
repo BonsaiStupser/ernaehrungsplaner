@@ -25,6 +25,11 @@ export function bulgurToCouscous(text: string): string {
     .replace(/bulgur/g, 'couscous');
 }
 
+/** Keine Light-Produkte mehr: Frischkäse, Mozzarella und Kokosmilch in normaler Variante */
+export function removeLight(text: string): string {
+  return text.replace(/ light\b/g, '');
+}
+
 /** Hinweise zum Salzsparen entfallen: Rezepte werden normal gewürzt. */
 export function removeSaltSaving(text: string): string {
   return text
@@ -49,7 +54,7 @@ export const NORMAL_SALT: Record<string, Record<string, [number, number]>> = {
   'brokkoli-frittata-parmesan': { jodsalz: [1, 1.5] },
   'eier-muffins-spinat-feta': { jodsalz: [0.6, 1] },
   'brot-kraeuterquark-ei-tomate': { jodsalz: [1, 1.5] },
-  'huevos-rancheros-light': { jodsalz: [1, 1.5] },
+  'huevos-rancheros': { jodsalz: [1, 1.5] },
   'ofenlachs-zitronenkartoffeln-bohnen': { jodsalz: [1.8, 3] },
   'rinderhack-linsen-bolognese': { jodsalz: [1.8, 3] },
   'puten-wrap-hummus': { jodsalz: [1.2, 2] },

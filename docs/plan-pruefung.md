@@ -13,21 +13,21 @@ Stand: Dezember 2026. Die Werte stammen aus `npm run analyze`. Grundlage sind di
 | Einige Snacks hatten zu wenig Eiweiß.                                 | Mit Hüttenkäse oder Skyr ergänzt.                                                                                                                 |
 | Angebrochene Packungen blieben übrig.                                 | Frisches und Konserven auf ganze Packungen gerundet (höchstens ±25 %), Fleisch immer ganze Packung. Lagerware wie Reis und Couscous wird gewogen. |
 | Bulgur                                                                | Durch Couscous ersetzt.                                                                                                                           |
-| Gesalzen wird normal.                                                 | Normales Rinderhack, normale Sojasauce und übliche Salzmengen; keine salzreduzierten Varianten.                                                   |
+| Gekocht wird mit normalen Produkten.                                  | Normales Rinderhack, normale Sojasauce und übliche Salzmengen; Frischkäse, Mozzarella, Kokosmilch und Joghurt in normaler statt Light-Variante.   |
 
 ## Ergebnis (Durchschnitt pro Tag über 4 Wochen, alle vier Mahlzeiten geplant)
 
 | Nährstoff       | Person 1     | Ziel    | Person 2     | Ziel    |
 | --------------- | ------------ | ------- | ------------ | ------- |
-| Energie         | 2.532 kcal   | 2.630   | 2.072 kcal   | 1.990   |
-| Protein         | 211 g        | ≥ 80    | 173 g        | ≥ 63    |
+| Energie         | 2.596 kcal   | 2.630   | 2.124 kcal   | 1.990   |
+| Protein         | 207 g        | ≥ 80    | 170 g        | ≥ 63    |
 | Ballaststoffe   | 45 g         | 30      | 37 g         | 30      |
-| Natrium         | **3.413 mg** | ≤ 2.000 | **2.792 mg** | ≤ 2.000 |
-| Calcium         | 1.402 mg     | 1.000   | 1.147 mg     | 1.000   |
-| Eisen           | 23,0 mg      | 11      | 18,8 mg      | 16      |
+| Natrium         | **3.409 mg** | ≤ 2.000 | **2.790 mg** | ≤ 2.000 |
+| Calcium         | 1.379 mg     | 1.000   | 1.128 mg     | 1.000   |
+| Eisen           | 23,2 mg      | 11      | 19,0 mg      | 16      |
 | Jod (Schätzung) | 230 µg       | 150     | 188 µg       | 150     |
 | Vitamin D       | **9,2 µg**   | 20      | **7,5 µg**   | 20      |
-| EPA + DHA       | 1.133 mg     | 250     | 927 mg       | 250     |
+| EPA + DHA       | 1.136 mg     | 250     | 930 mg       | 250     |
 
 Alle anderen Vitamine und Mineralstoffe liegen bei beiden deutlich über 100 % des Referenzwerts.
 
@@ -38,4 +38,3 @@ Alle anderen Vitamine und Mineralstoffe liegen bei beiden deutlich über 100 % d
 - **Salz:** Die Rezepte sind normal gesalzen. Der Natriumwert liegt damit über dem Orientierungswert der DGE (6 g Salz ≈ 2.400 mg Natrium). Die größten Quellen sind Jodsalz, Sojasauce, Brühe, Hüttenkäse, Brot und Käse.
 - **Vitamin D:** Im Winter ist der Bedarf über Lebensmittel nicht zu decken, auch nicht mit zwei Portionen Fettfisch pro Woche. Den Spiegel ärztlich bestimmen lassen und nach Absprache ergänzen.
 - **Jod:** Die Versorgung hängt stark von Jodsalz und Seefisch ab. Beim Brotkauf auf Jodsalz achten und 1–2× pro Woche Seefisch einplanen.
-- **Einkauf:** Beim griechischen Joghurt die 2-%-Variante wählen, denn „nach griechischer Art“ hat oft 10 % Fett.

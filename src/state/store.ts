@@ -5,7 +5,7 @@ import { BASE_PLAN_START, DEFAULT_PERSONS, DEFAULT_SHOPPING } from '../data/defa
 import { seedIngredient, seedIngredientMap, seedRecipe, seedRecipeMap } from '../data/seed';
 import { addDays } from '../lib/dates';
 import { applyPackChanges, packAdjustments } from '../lib/packs';
-import { BULGUR_RECIPES, NORMAL_SALT, bulgurToCouscous, removeSaltSaving } from './recipeFixes';
+import { BULGUR_RECIPES, NORMAL_SALT, bulgurToCouscous, removeLight, removeSaltSaving } from './recipeFixes';
 import { DEFAULT_FILL_SLOTS, emptyWeek } from '../lib/planner';
 import type {
   Ingredient,
@@ -26,13 +26,15 @@ export const STORAGE_KEY = 'ernaehrungsplaner';
  * 3: alle Rezepte und Zutaten liegen in der Speicherdatei
  * 4: Rezeptmengen gelten für 2 Portionen (vorher: 1 Referenzportion, die pro Person umgerechnet wurde)
  * 5: Packungen aufbrauchen, Couscous statt Bulgur, normales Rinderhack und normal gesalzene Rezepte
+ * 6: keine Light-Produkte mehr (Frischkäse, Mozzarella, Kokosmilch, Joghurt in normaler Variante)
  */
-export const DATA_VERSION = 5;
+export const DATA_VERSION = 6;
 
 /** Umbenannte Basisrezepte: alte ID → neue ID */
 const RENAMED_RECIPES: Record<string, string> = {
   'lamm-koefte-couscous': 'rinder-koefte-couscous',
   ...BULGUR_RECIPES,
+  'huevos-rancheros-light': 'huevos-rancheros',
 };
 
 /**
@@ -48,6 +50,7 @@ export function upgrade<T extends Partial<AppData>>(data: T): T {
   if (from < 3) out = moveCatalogIntoData(out);
   if (from < 4) out = recipesForTwo(out);
   if (from < 5) out = catalogV5(out);
+  if (from < 6) out = withoutLight(out);
   out.version = DATA_VERSION;
   return out;
 }
@@ -307,6 +310,31 @@ function catalogV5<T extends Partial<AppData>>(data: T): T {
           ),
         },
       ]),
+    );
+  return out;
+}
+
+/**
+ * Version 6: Unveränderte Basiszutaten und -rezepte kommen aus den neuen Startdaten (normale statt Light-Produkte);
+ * in geänderten und eigenen Rezepten verschwindet „light“ aus Name, Beschreibung und Schritten.
+ */
+function withoutLight<T extends Partial<AppData>>(data: T): T {
+  const out = { ...data };
+  if (data.ingredients) {
+    const ingredients = seedIngredientMap();
+    for (const i of Object.values(data.ingredients)) if (i.custom || i.modified) ingredients[i.id] = i;
+    out.ingredients = ingredients;
+  }
+  if (data.recipes)
+    out.recipes = Object.fromEntries(
+      Object.values(data.recipes).map((r) => {
+        const fresh = r.origin === 'basis' && !r.modified && seedRecipe(r.id);
+        if (fresh) return [r.id, fresh];
+        const recipe: Recipe = { ...r, name: removeLight(r.name), steps: r.steps.map(removeLight) };
+        if (r.description) recipe.description = removeLight(r.description);
+        if (r.tips) recipe.tips = removeLight(r.tips);
+        return [r.id, recipe];
+      }),
     );
   return out;
 }

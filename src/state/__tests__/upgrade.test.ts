@@ -35,7 +35,7 @@ describe('Ältere Daten', () => {
       ingredients: { gurke: changedIng, 'z-sahne': ownIng },
       hiddenRecipes: [SEED_RECIPES[1].id],
     });
-    expect(out.version).toBe(5);
+    expect(out.version).toBe(6);
     expect(Object.keys(out.recipes!)).toHaveLength(SEED_RECIPES.length + 1);
     // Version 4 verdoppelt eigene und geänderte Mengen (2 Portionen)
     expect(out.recipes![base.id]).toEqual({
@@ -164,8 +164,34 @@ describe('Ältere Daten', () => {
     expect(out.ingredients!.gurke.shelfDays).toBe(3);
   });
 
-  it('lässt Daten in Version 5 unverändert', () => {
+  it('Version 6: normale statt Light-Produkte', () => {
+    const seedIng = (id: string) => SEED_INGREDIENTS.find((i) => i.id === id)!;
+    const pizza = SEED_RECIPES.find((r) => r.id === 'vollkornpizza-haehnchen')!;
+    const mine: Recipe = { ...pizza, id: 'eigen-pizza', name: 'Pizza mit Mozzarella light', origin: 'eigen' };
+    const out = upgrade({
+      version: 5,
+      ingredients: {
+        mozzarella: { ...seedIng('mozzarella'), name: 'Mozzarella light' },
+        gurke: { ...seedIng('gurke'), shelfDays: 3, modified: true },
+      },
+      recipes: {
+        'huevos-rancheros-light': {
+          ...SEED_RECIPES.find((r) => r.id === 'huevos-rancheros')!,
+          id: 'huevos-rancheros-light',
+        },
+        [mine.id]: mine,
+      },
+      favorites: ['huevos-rancheros-light'],
+    });
+    expect(out.ingredients!.mozzarella.name).toBe('Mozzarella');
+    expect(out.ingredients!.gurke.shelfDays).toBe(3);
+    expect(out.recipes!['huevos-rancheros']).toEqual(SEED_RECIPES.find((r) => r.id === 'huevos-rancheros'));
+    expect(out.recipes!['eigen-pizza'].name).toBe('Pizza mit Mozzarella');
+    expect(out.favorites).toEqual(['huevos-rancheros']);
+  });
+
+  it('lässt Daten in Version 6 unverändert', () => {
     const recipes = { x: { ...SEED_RECIPES[0], id: 'x' } };
-    expect(upgrade({ version: 5, recipes }).recipes).toEqual(recipes);
+    expect(upgrade({ version: 6, recipes }).recipes).toEqual(recipes);
   });
 });

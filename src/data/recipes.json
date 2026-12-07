@@ -1144,7 +1144,7 @@
   },
   {
     "id": "broetchen-frischkaese-putenbrust",
-    "name": "Vollkornbrötchen mit Frischkäse light, Putenbrust und Tomate",
+    "name": "Vollkornbrötchen mit Frischkäse, Putenbrust und Tomate",
     "mealType": "fruehstueck",
     "category": "gefluegel",
     "prepMinutes": 5,
@@ -1523,8 +1523,8 @@
     "origin": "basis"
   },
   {
-    "id": "huevos-rancheros-light",
-    "name": "Huevos rancheros light: Eier, schwarze Bohnen, Tomatensauce, Vollkorn-Tortilla",
+    "id": "huevos-rancheros",
+    "name": "Huevos rancheros: Eier, schwarze Bohnen, Tomatensauce, Vollkorn-Tortilla",
     "mealType": "fruehstueck",
     "prepMinutes": 10,
     "cookMinutes": 15,
@@ -6429,7 +6429,7 @@
   },
   {
     "id": "vollkornpizza-haehnchen",
-    "name": "Selbst gemachte Vollkornpizza mit Hähnchen, Paprika, Rucola und Mozzarella light",
+    "name": "Selbst gemachte Vollkornpizza mit Hähnchen, Paprika, Rucola und Mozzarella",
     "mealType": "hauptgericht",
     "category": "gefluegel",
     "prepMinutes": 20,

@@ -125,7 +125,7 @@ const WEEKS: [string, string, string, string][][] = [
       'garnelen-tacos-krautsalat',
       'edamame-sesam',
     ],
-    ['huevos-rancheros-light', 'gebratener-reis-ei-tofu', 'vollkornpizza-haehnchen', 'griech-joghurt-apfel-zimt'],
+    ['huevos-rancheros', 'gebratener-reis-ei-tofu', 'vollkornpizza-haehnchen', 'griech-joghurt-apfel-zimt'],
     [
       'joghurt-quark-bowl-birne-pekan',
       'lachs-ofenpfanne-kuerbis-fenchel',

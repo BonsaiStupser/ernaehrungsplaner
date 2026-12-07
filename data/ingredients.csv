@@ -25,14 +25,14 @@ ei;Eier (M);171287;1;;ei;Kühlregal;21;60;Stück;10;;A=600@2.99,L=600@2.99,R=600
 eiklar;Eiklar (flüssig);172183;1;;ei;Kühlregal;10;;;7;;A=500@2.49,L=500@2.49,R=500@2.79;
 skyr;Skyr natur;170894;1;;milchprodukt;Kühlregal;14;;;8;;A=500@1.29,L=500@1.19,R=500@1.19;
 magerquark;Magerquark;172181;1;kcal=67 protein=12 fat=0.3 carbs=4 sugar=4 satFat=0.2 sodium=40;milchprodukt;Kühlregal;14;;;7;;A=500@1.19,L=500@0.99,R=500@0.99;
-griechjoghurt;Griechischer Joghurt 2 %;170903;1;;milchprodukt;Kühlregal;14;;;8;;A=500@1.69,L=500@1.69,R=500@1.89;
-naturjoghurt;Naturjoghurt 1,5 %;170886;1;;milchprodukt;Kühlregal;14;;;10;;A=500@0.79,L=500@0.79,R=500@0.79;
+griechjoghurt;Griechischer Joghurt 10 %;171304;1;kcal=125 protein=5 fat=10 carbs=4 sugar=4 satFat=7;milchprodukt;Kühlregal;14;;;8;;A=500@1.69,L=500@1.69,R=500@1.89;
+naturjoghurt;Naturjoghurt 3,5 %;171284;1;;milchprodukt;Kühlregal;14;;;10;;A=500@0.79,L=500@0.79,R=500@0.79;
 huettenkaese;Hüttenkäse (körniger Frischkäse);172182;1;kcal=92 protein=12 fat=4 carbs=2 sugar=2 satFat=2.6;milchprodukt;Kühlregal;10;;;7;;A=200@1.29,L=200@0.85,R=200@1.19;
 milch;Vollmilch 3,5 %;172217;1;kcal=64 protein=3.3 fat=3.5 satFat=2;milchprodukt;Kühlregal;7;;;10;;A=1000@0.99,L=1000@0.99,R=1000@1.09;
-frischkaese;Frischkäse light;169079;1;kcal=120 protein=7 fat=8.5 carbs=4 sugar=4 satFat=5.5;kaese;Kühlregal;14;;;6;;A=200@0.88,L=200@0.88,R=200@1.19;
+frischkaese;Frischkäse (Doppelrahmstufe);173418;1;kcal=245 protein=5.5 fat=23 carbs=3 sugar=3 satFat=15;kaese;Kühlregal;14;;;6;;A=200@0.88,L=200@0.88,R=200@1.19;
 feta;Feta;173420;1;;kaese;Kühlregal;21;;;10;;A=250@1.59,L=250@1.59,R=200@1.69;
 parmesan;Parmesan;170848;1;;kaese;Kühlregal;60;;;30;;A=200@5.99,L=200@5.99,R=150@3.49;
-mozzarella;Mozzarella light;170847;1;kcal=160 protein=19 fat=9 carbs=1 sugar=1 satFat=6;kaese;Kühlregal;14;125;Kugel;15;;A=125@0.89,L=125@0.89,R=125@0.89;
+mozzarella;Mozzarella;170845;1;kcal=250 protein=18 fat=19 carbs=1 sugar=1 satFat=13;kaese;Kühlregal;14;125;Kugel;15;;A=125@0.89,L=125@0.89,R=125@0.89;
 bergkaese;Bergkäse;171242;1;;kaese;Kühlregal;30;;;30;;A=200@2.79,L=200@2.79,R=200@3.29;
 whey;Whey-Proteinpulver;173177;1;kcal=380 protein=78 fat=5 carbs=6 sugar=5 satFat=3 sodium=200;proteinpulver;Trockenware;365;;;0;;;
 linsenrot;Rote Linsen (trocken);174284;1;;huelsenfrucht;Trockenware;365;;;2;;A=500@1.29,L=500@1.29,R=500@1.29;
@@ -148,7 +148,7 @@ rapsoel;Rapsöl;172336;1;;oel-fett;Gewürze, Öle & Saucen;365;;;0;yes;A=1000@2.
 sesamoel;Sesamöl (geröstet);171016;1;;oel-fett;Gewürze, Öle & Saucen;365;;;0;yes;A=250@2.99,L=250@2.99,R=250@3.49;
 leinoel;Leinöl;167702;1;;oel-fett;Kühlregal;60;;;0;;A=250@2.49,L=250@2.49,R=250@2.99;
 butter;Butter;173430;1;;oel-fett;Kühlregal;30;;;3;yes;A=250@2.29,L=250@2.29,R=250@2.49;
-kokosmilch;Kokosmilch light;170173;0.45;;oel-fett;Konserven;365;;;0;;A=400@1.19,L=400@1.19,R=400@1.29;
+kokosmilch;Kokosmilch;170173;1;;oel-fett;Konserven;365;;;0;;A=400@1.19,L=400@1.19,R=400@1.29;
 pesto;Pesto Genovese;171579;1;;wuerzsauce;Konserven;90;;;5;;A=190@0.99,L=190@0.99,R=190@1.49;nein
 salsa;Tomatensalsa;174524;1;;wuerzsauce;Konserven;180;;;1;;A=300@1.29,L=300@1.29,R=300@1.49;nein
 jodsalz;Jodsalz;173468;1;;gewuerz;Gewürze, Öle & Saucen;3650;;;2000;yes;A=500@0.39,L=500@0.39,R=500@0.45;
