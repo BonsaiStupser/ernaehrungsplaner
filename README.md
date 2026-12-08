@@ -2,14 +2,16 @@
 
 Ein Wochenplaner für zwei (oder mehr) Personen. Er plant feste Rezepte für zwei Portionen, zeigt, wie groß der Teller jeder Person ist, analysiert alle Makro- und Mikronährstoffe und erstellt eine Einkaufsliste in zwei Etappen: einen Haupteinkauf und einen Frischeinkauf zur Wochenmitte. Der Vorrat zu Hause wird dabei berücksichtigt.
 
-Der Planer läuft im Browser, ohne Server: als Web-App unter https://bonsaistupser.github.io/ernaehrungsplaner/ (installierbar und offline nutzbar) oder lokal mit `npm start`. Die Oberfläche ist wie ein Kochbuch gestaltet und für Bildschirme im Format 16:9 ab 1280 Pixel Breite ausgelegt. Alle Daten bleiben lokal (`localStorage`) und lassen sich als JSON sichern und auf ein anderes Gerät übertragen. Dazu gehören auch alle Rezepte und Zutaten: Die mitgelieferten Startdaten (`src/data/recipes.json`, `src/data/ingredients.json`) werden nur beim ersten Start oder beim Zurücksetzen geladen.
+Der Planer läuft im Browser, ohne Server: als Web-App unter https://bonsaistupser.github.io/ernaehrungsplaner/ (installierbar und offline nutzbar) oder lokal mit `npm start`. Die Oberfläche ist wie ein Kochbuch gestaltet: am Desktop ab 1280 Pixel Breite als Doppelseite, auf Handy und Tablet (bis 900 Pixel, z. B. iPhone 11 Pro oder Galaxy S22) einspaltig mit Tab-Leiste am unteren Rand. Alle Daten bleiben lokal (`localStorage`) und lassen sich als JSON sichern und auf ein anderes Gerät übertragen. Dazu gehören auch alle Rezepte und Zutaten: Die mitgelieferten Startdaten (`src/data/recipes.json`, `src/data/ingredients.json`) werden nur beim ersten Start oder beim Zurücksetzen geladen.
 
 ## Funktionen
 
 - **Wochenplan**:
   - Frühstück, Mittag, Abend und Snack für sieben Tage, als Wochenraster mit Tagesbilanz je Person. Gemessen wird immer am vollen Tagesziel, auch wenn nur zwei oder drei Mahlzeiten geplant sind; die Bilanz zeigt die Lücke („−300 kcal · Snack?“).
   - Frühstücks- und Snackrezepte sind austauschbar.
-  - Mahlzeiten lassen sich per Drag & Drop verschieben oder tauschen (nicht gesperrte oder gekochte, Hauptgerichte nur auf Mittag und Abend).
+  - Mahlzeiten lassen sich per Drag & Drop verschieben oder tauschen (nicht gesperrte oder gekochte, Hauptgerichte nur auf Mittag und Abend). Auf dem Handy geht das über „⋯“ → „Verschieben oder tauschen“.
+  - Auf dem Handy zeigt der Plan einen Tag auf einmal; Wochentage oben antippen oder seitlich wischen.
+  - Jede Mahlzeit zeigt die kcal auf dem Teller jeder Person.
   - „Automatisch füllen“ und „Neu vorschlagen“ planen die gewählten Mahlzeiten (Standard: Mittag und Abend) und achten auf Vorrat, Abwechslung bei den Proteinquellen (z. B. 2× Fettfisch, 2× vegetarisch), gemeinsam genutzte Frischware, schnelle Gerichte unter der Woche und den Kalorienbedarf des Tages.
   - Einträge lassen sich sperren, als gekocht markieren (bucht Zutaten aus dem Vorrat aus) und nur für einzelne Personen einplanen.
 - **Meal Prep**:
@@ -20,6 +22,7 @@ Der Planer läuft im Browser, ohne Server: als Web-App unter https://bonsaistups
   - Vorschläge, ein Gericht doppelt zu kochen und eine lange Mahlzeit damit zu ersetzen, direkt einplanbar.
   - Bilanz der Woche: Kochzeit Montag bis Freitag mit und ohne Vorbereitung und die Zeit am Wochenende.
 - **Feste Rezepte für 2 Portionen**: Gekocht wird immer das ganze Rezept, im Plan wird keine Zutat umgerechnet. Wer mehr Energie braucht, bekommt einen größeren Teller vom selben Topf (Telleranteil nach Kalorienbedarf, z. B. 55 % / 45 %). Bei Zutaten, die aufgebraucht werden sollen (Frisches und Konserven, je Zutat und je Rezept einstellbar), weisen Rezept und Editor auf kleine Packungsreste hin. Im Wochenplan lässt sich jede Menge nur für diese Mahlzeit ändern, etwa wenn die Packung im Laden anders groß ist.
+- **Teller anrichten**: In der Rezeptansicht steht, wie viel jede Person vom fertigen Gericht bekommt: als Faustregel („von 10 Kellen bekommt Person 1 5½, Person 2 4½“) und, wenn man das fertige Gericht wiegt (optional Topfgewicht abziehen), in Gramm pro Teller. Das Gewicht wird an der Mahlzeit im Plan gespeichert. Rezeptliste, Baukasten und Editor zeigen die kcal pro Teller und Person.
 - **Nährstoffanalyse**: 32 Nährstoffe je Tag und im Wochenschnitt, verglichen mit den D-A-CH-Referenzwerten. Abweichungen stehen je Person als Kurzfassung im Wochenplan.
 - **Rezepte**:
   - 111 vollständige Rezepte mit Mengen, Kochschritten und Tipps.
@@ -38,12 +41,18 @@ Der Planer läuft im Browser, ohne Server: als Web-App unter https://bonsaistups
   - Ziel-Vorlagen (Abnehmen, Gewicht halten, Muskelaufbau), Eingabe als kg pro Woche, Warnungen bei zu strengen Zielen und Erklärungen zu allen Werten.
   - Gewichtsverlauf mit Trend und Anpassungsvorschlag.
 - **Zutaten**: Nährwerte, Haltbarkeit, Packungen und Preise ansehen und anpassen, eigene Zutaten anlegen.
+- **Open Food Facts und Barcode-Scanner**:
+  - Lebensmittel aus [Open Food Facts](https://world.openfoodfacts.org/) suchen oder per Kamera scannen und als eigene Zutat übernehmen: unter „Zutaten“, im Rezept-Editor („Nicht dabei?“) und im Vorrat („Barcode scannen“ trägt Zutat und Packungsmenge ins Formular ein).
+  - Es wird nichts heruntergeladen: Die App fragt nur bei Suche oder Scan online ab. Übernommene Produkte liegen danach lokal und funktionieren offline.
+  - Auf Packungen stehen meist nur Energie und Makros. Fehlende Vitamine und Mineralstoffe übernimmt die App von einer ähnlichen Zutat (Vorlage, wird vorgeschlagen). Ohne Vorlage ist die Zutat als „unvollständig“ markiert, und Wochenplan und Rezept weisen darauf hin.
+  - Der Scanner nutzt auf Android die eingebaute Barcode-Erkennung, auf dem iPhone [zxing-wasm](https://github.com/Sec-ant/zxing-wasm). Die Kamera braucht https (Web-App auf GitHub Pages oder `localhost`); der Barcode lässt sich auch eintippen.
 
 ## Als App nutzen
 
 1. https://bonsaistupser.github.io/ernaehrungsplaner/ in Chrome, Edge oder Firefox öffnen.
 2. In Chrome/Edge über das Installieren-Symbol in der Adressleiste als App installieren. Danach startet der Planer in einem eigenen Fenster und funktioniert auch offline.
-3. Daten sind an die Adresse gebunden: Was unter `localhost` gespeichert ist, ist in der Web-App nicht automatisch da. Dort unter „Daten“ eine Sicherung herunterladen und in der Web-App laden.
+3. Auf dem Handy: in Safari (iPhone) „Teilen“ → „Zum Home-Bildschirm“, in Chrome (Android) Menü → „App installieren“.
+4. Daten sind an die Adresse gebunden: Was unter `localhost` gespeichert ist, ist in der Web-App nicht automatisch da. Dort unter „Daten“ eine Sicherung herunterladen und in der Web-App laden.
 
 Die Datenseite erinnert nach zwei Wochen ohne Sicherung daran, eine neue herunterzuladen. Jeder Push auf `main` baut und veröffentlicht die App über GitHub Actions (`.github/workflows/deploy.yml`).
 
@@ -91,6 +100,7 @@ python3 scripts/build_ingredients.py
 - Nährwerte: [USDA FoodData Central](https://fdc.nal.usda.gov/), SR Legacy (gemeinfrei, CC0). Wo deutsche Produkte abweichen, gibt es Korrekturwerte, z. B. für Magerquark, Vollmilch, Roggenvollkornbrot, Tofu und Gemüsebrühe. Bei Getreide und Milch werden die nicht angereicherten US-Varianten verwendet.
 - Jod: Schätzwerte für Deutschland (Jodsalz 20 µg/g, Seefisch, Milchprodukte), weil die USDA-Daten kein Jod enthalten.
 - Referenzwerte: [D-A-CH-Referenzwerte der DGE](https://www.dge.de/wissenschaft/referenzwerte/) für Erwachsene von 25 bis unter 51 Jahren; EPA und DHA nach EFSA.
+- Übernommene Produkte: [Open Food Facts](https://world.openfoodfacts.org/), Lizenz [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); Angaben der Hersteller ohne Gewähr.
 - Preise: Richtwerte, in der App anpassbar.
 
 Das Ergebnis der Prüfung des ursprünglichen 4-Wochen-Plans steht in [docs/plan-pruefung.md](docs/plan-pruefung.md).

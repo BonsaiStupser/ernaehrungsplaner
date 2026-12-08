@@ -803,6 +803,117 @@ legend {
   font-size: 1.1rem;
 }
 
+.card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.8rem;
+  border-bottom: 1px solid var(--rule);
+}
+.card__head h2 {
+  margin: 0;
+}
+
+/* Open Food Facts und Barcode-Scanner */
+.off-search {
+  margin: 0.5rem 0 1rem;
+}
+.off-result {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+}
+.off-result__img {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+  background: var(--paper-deep);
+  border-radius: var(--radius-sm);
+}
+.off-preview__head {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.off-preview__img {
+  width: 5rem;
+  height: 5rem;
+  object-fit: contain;
+  background: var(--card);
+  border: 1px solid var(--rule);
+}
+.off-preview__name {
+  margin: 0 0 0.2rem;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-variant-caps: normal;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+.off-preview__table {
+  max-width: 24rem;
+  margin-bottom: 0.25rem;
+}
+.off-preview__label {
+  display: block;
+  margin: 1rem 0 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.off-preview__actions {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+.off-attribution {
+  margin: 1rem 0 0;
+}
+.scanner__view {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  max-height: 55dvh;
+  margin: 0 auto 1rem;
+  background: #1d1a16;
+  border-radius: var(--radius);
+}
+.scanner__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scanner__frame {
+  position: absolute;
+  inset: 30% 10%;
+  border: 2px solid rgb(255 255 255 / 85%);
+  border-radius: 6px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 30%);
+}
+.scanner__status {
+  position: absolute;
+  inset: auto 0 0.5rem;
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  font-size: 0.9rem;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
+}
+.scanner__manual label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
 .stack > .card:last-child {
   margin-bottom: 0;
 }

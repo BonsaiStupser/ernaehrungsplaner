@@ -62,7 +62,8 @@ export type IngredientGroup =
   | 'kraeuter'
   | 'gewuerz'
   | 'wuerzsauce'
-  | 'backzutat';
+  | 'backzutat'
+  | 'sonstiges';
 
 export type ShopCategory =
   | 'Obst & Gemüse'
@@ -103,6 +104,10 @@ export interface Ingredient {
   custom?: boolean;
   /** Zutat aus den Startdaten, die vom Nutzer geändert wurde */
   modified?: boolean;
+  /** EAN/GTIN der Packung (aus Open Food Facts oder gescannt) */
+  barcode?: string;
+  /** Nicht alle Nährstoffe bekannt (z. B. Open-Food-Facts-Produkt ohne Vorlage): Analyse unterschätzt evtl. */
+  partialNutrients?: boolean;
 }
 
 export type MealType = 'fruehstueck' | 'hauptgericht' | 'snack';

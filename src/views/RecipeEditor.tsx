@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import { MacroLine, NutrientTable } from '../components/NutrientTable';
 import { TipList } from '../components/TipList';
+import { IngredientDialog } from '../components/IngredientDialog';
+import { OffImportDialog } from '../components/OffImportDialog';
 import { Field, IngredientInput, NumberInput } from '../components/ui';
+import { importNote, type OffImport } from '../lib/off';
 import { categoryFor } from '../lib/builder';
 import { formatAmount } from '../lib/format';
 import { mustUseUp, noticeableLeftover, packFit } from '../lib/packs';
@@ -13,6 +16,7 @@ import { useCatalog, useIngredients } from '../state/hooks';
 import { useStore } from '../state/store';
 import {
   RECIPE_SERVINGS,
+  type Ingredient,
   type MealType,
   type ProteinCategory,
   type Recipe,
@@ -58,6 +62,8 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
     return blankRecipe();
   });
   const [errors, setErrors] = useState<string[]>([]);
+  const [importing, setImporting] = useState<'suchen' | 'scannen' | null>(null);
+  const [imported, setImported] = useState<OffImport | null>(null);
 
   const set = (patch: Partial<Recipe>) => setDraft((d) => ({ ...d, ...patch }));
   const setIng = (i: number, patch: Partial<RecipeIngredient>) =>
@@ -68,8 +74,9 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
   const nutrients = useMemo(() => portionNutrients(draft.ingredients, catalog), [draft.ingredients, catalog]);
   const tips = useMemo(() => recipeTips(draft, catalog), [draft, catalog]);
 
-  const addIngredient = (ingId: string) => {
-    const ing = catalog.ingredients.get(ingId);
+  /** given: gerade erst angelegte Zutat, die der Katalog in diesem Render noch nicht kennt */
+  const addIngredient = (ingId: string, given?: Ingredient) => {
+    const ing = given ?? catalog.ingredients.get(ingId);
     if (!ing) return;
     const role: Role = ['gemuese', 'blattsalat', 'obst'].includes(ing.group)
       ? 'veg'
@@ -77,7 +84,7 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
         ? 'carb'
         : ['oel-fett', 'nuss-saat'].includes(ing.group)
           ? 'fat'
-          : ['kraeuter', 'gewuerz', 'wuerzsauce', 'backzutat'].includes(ing.group)
+          : ['kraeuter', 'gewuerz', 'wuerzsauce', 'backzutat', 'sonstiges'].includes(ing.group)
             ? 'extra'
             : 'protein';
     // Startmengen je Portion, im Rezept für RECIPE_SERVINGS Portionen
@@ -364,14 +371,50 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
                 </table>
               </div>
             )}
-            <Field
-              label="Zutat hinzufügen"
-              hint="Fehlt eine Zutat? Unter „Zutaten“ kannst du eigene mit Nährwerten anlegen."
-            >
+            <Field label="Zutat hinzufügen">
               {(fid) => (
-                <IngredientInput id={fid} ingredients={ingredients} value="" onChange={addIngredient} clearOnSelect />
+                <IngredientInput
+                  id={fid}
+                  ingredients={ingredients}
+                  value=""
+                  onChange={(v) => addIngredient(v)}
+                  clearOnSelect
+                />
               )}
             </Field>
+            <p className="muted small">
+              Nicht dabei?{' '}
+              <button type="button" className="link" onClick={() => setImporting('suchen')}>
+                In Open Food Facts suchen
+              </button>{' '}
+              oder{' '}
+              <button type="button" className="link" onClick={() => setImporting('scannen')}>
+                Barcode scannen
+              </button>
+              .
+            </p>
+            {importing && (
+              <OffImportDialog
+                initialMode={importing}
+                onClose={() => setImporting(null)}
+                onImport={(result) => {
+                  setImporting(null);
+                  setImported(result);
+                }}
+                onExisting={(ingredient) => {
+                  setImporting(null);
+                  addIngredient(ingredient.id, ingredient);
+                }}
+              />
+            )}
+            {imported && (
+              <IngredientDialog
+                initial={imported.ingredient}
+                note={importNote(imported)}
+                onSaved={(saved) => addIngredient(saved.id, saved)}
+                onClose={() => setImported(null)}
+              />
+            )}
           </section>
 
           <section className="card">

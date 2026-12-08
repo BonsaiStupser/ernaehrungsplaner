@@ -51,4 +51,5 @@ export const GROUP_LABEL: Record<IngredientGroup, string> = {
   gewuerz: 'Gewürze',
   wuerzsauce: 'Saucen & Würzmittel',
   backzutat: 'Backzutaten',
+  sonstiges: 'Sonstiges',
 };

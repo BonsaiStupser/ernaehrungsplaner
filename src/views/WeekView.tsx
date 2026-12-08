@@ -65,6 +65,15 @@ export function WeekView({ weekStart }: { weekStart: string }) {
   };
 
   const phone = useMediaQuery(PHONE_QUERY);
+  const partial = [
+    ...new Set(
+      week.days
+        .flatMap((d) => d.entries.flatMap((e) => e.lines))
+        .map((l) => catalog.ingredients.get(l.ingredientId))
+        .filter((i) => i?.partialNutrients)
+        .map((i) => i!.name),
+    ),
+  ];
   const handlers: MealHandlers = {
     onPick: (day, slot) => setPicking({ day, slot }),
     onEdit: (day, slot) => setEditing({ day, slot }),
@@ -172,6 +181,12 @@ export function WeekView({ weekStart }: { weekStart: string }) {
         />
       )}
 
+      {partial.length > 0 && (
+        <p className="callout callout--warn">
+          Unvollständige Nährwerte (aus Open Food Facts ohne Vorlage): {partial.join(', ')}. Vitamine und Mineralstoffe
+          dieser Zutaten fehlen im Wochenschnitt – unter „Zutaten“ ergänzen.
+        </p>
+      )}
       <div className="week-notes">
         {persons.map((person) => {
           const targets = week.days[0]?.persons.find((p) => p.personId === person.id)?.targets;

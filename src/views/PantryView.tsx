@@ -1,5 +1,9 @@
 import { useState } from 'react';
+import { IngredientDialog } from '../components/IngredientDialog';
+import { OffImportDialog } from '../components/OffImportDialog';
 import { Empty, Field, IngredientInput, NumberInput } from '../components/ui';
+import { importNote, type OffImport } from '../lib/off';
+import type { Ingredient } from '../types';
 import { formatAmount } from '../lib/format';
 import { daysBetween, todayIso } from '../lib/dates';
 import { SHOP_ORDER } from '../lib/shopping';
@@ -17,7 +21,15 @@ export function PantryView() {
   const [amount, setAmount] = useState<number | undefined>();
   const [expires, setExpires] = useState('');
   const [query, setQuery] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [imported, setImported] = useState<OffImport | null>(null);
   const today = todayIso();
+
+  /** Gescannte Zutat ins Formular übernehmen; Menge = eine Packung, falls bekannt */
+  const prefill = (ingredient: Ingredient, packGrams?: number) => {
+    setIngId(ingredient.id);
+    setAmount(packGrams ?? ingredient.packs[0]?.amount);
+  };
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +75,12 @@ export function PantryView() {
 
       <div className="two-col">
         <section className="card">
-          <h2>Vorräte</h2>
+          <div className="card__head">
+            <h2>Vorräte</h2>
+            <button type="button" className="btn btn--small" onClick={() => setScanning(true)}>
+              Barcode scannen
+            </button>
+          </div>
           <form className="form-grid form-grid--inline pantry-form" onSubmit={add}>
             <Field label="Zutat">
               {(id) => (
@@ -210,6 +227,28 @@ export function PantryView() {
           </ul>
         </section>
       </div>
+      {scanning && (
+        <OffImportDialog
+          initialMode="scannen"
+          onClose={() => setScanning(false)}
+          onImport={(result) => {
+            setScanning(false);
+            setImported(result);
+          }}
+          onExisting={(ingredient) => {
+            setScanning(false);
+            prefill(ingredient);
+          }}
+        />
+      )}
+      {imported && (
+        <IngredientDialog
+          initial={imported.ingredient}
+          note={importNote(imported)}
+          onSaved={(saved) => prefill(saved, imported.packGrams)}
+          onClose={() => setImported(null)}
+        />
+      )}
     </div>
   );
 }

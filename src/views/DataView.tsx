@@ -151,6 +151,11 @@ export function DataView() {
               Nährwerte: <a href="https://fdc.nal.usda.gov/">USDA FoodData Central</a> (SR Legacy, gemeinfrei), für
               deutsche Produkte angepasst.
             </li>
+            <li>
+              Übernommene Produkte: <a href="https://world.openfoodfacts.org/">Open Food Facts</a> (Lizenz{' '}
+              <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>), Angaben der Hersteller ohne Gewähr.
+              Abgefragt wird nur bei Suche oder Scan; dabei werden keine persönlichen Daten gesendet.
+            </li>
             <li>Jodgehalte: Schätzwerte für Deutschland (Jodsalz, Seefisch, Milch).</li>
             <li>
               Referenzwerte: <a href="https://www.dge.de/wissenschaft/referenzwerte/">D-A-CH-Referenzwerte</a> der DGE,

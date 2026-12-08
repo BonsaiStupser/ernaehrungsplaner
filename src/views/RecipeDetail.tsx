@@ -346,6 +346,16 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
 
         <section className="card" aria-labelledby="naehrwerte">
           <h2 id="naehrwerte">{tabPerson && showPlates ? 'Nährwerte pro Teller' : 'Nährwerte pro Portion'}</h2>
+          {rows.some((r) => r.ing?.partialNutrients) && (
+            <p className="callout callout--warn small">
+              Nicht alle Nährstoffe bekannt bei:{' '}
+              {rows
+                .filter((r) => r.ing?.partialNutrients)
+                .map((r) => r.ing!.name)
+                .join(', ')}
+              . Vitamine und Mineralstoffe fallen hier zu niedrig aus.
+            </p>
+          )}
           {tabPerson && eating.length > 1 && (
             <Tabs
               label="Person"

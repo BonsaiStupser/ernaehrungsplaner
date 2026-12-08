@@ -13,6 +13,10 @@ import { RecipeEditor } from '../RecipeEditor';
 import { RecipesView } from '../RecipesView';
 import { ShoppingView } from '../ShoppingView';
 import { WeekView } from '../WeekView';
+import { IngredientDialog } from '../../components/IngredientDialog';
+import { OffImportDialog } from '../../components/OffImportDialog';
+import { offToIngredient } from '../../lib/off';
+import { nutella } from '../../lib/__tests__/offFixtures';
 
 const recipeId = Object.values(useStore.getState().plans[BASE_PLAN_START].days[0])[1]!.recipeId;
 
@@ -37,6 +41,18 @@ describe('Ansichten rendern ohne Fehler', () => {
     ['Personen', () => <PersonsView />, 'Berechnete Ziele'],
     ['Zutaten', () => <IngredientsView />, 'Zutaten'],
     ['Daten', () => <DataView />, 'Sicherung'],
+    [
+      'Open Food Facts',
+      () => <OffImportDialog onClose={() => {}} onImport={() => {}} onExisting={() => {}} />,
+      'Open Food Facts',
+    ],
+    [
+      'Import ohne Vorlage',
+      () => (
+        <IngredientDialog initial={offToIngredient(nutella).ingredient} onClose={() => {}} note="Aus Open Food Facts" />
+      ),
+      'Nicht alle Nährstoffe sind bekannt',
+    ],
   ];
   for (const [name, el, text] of cases) {
     it(name, () => {
