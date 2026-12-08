@@ -207,6 +207,10 @@ export interface PlanEntry {
    */
   amounts?: Record<string, number>;
   cooked?: boolean;
+  /** Teller-Anleitung: fertiges Gericht gewogen (g, mit Topf, falls potWeight angegeben) */
+  cookedWeight?: number;
+  /** Gewicht des leeren Topfs bzw. der Schüssel (g), wird von cookedWeight abgezogen */
+  potWeight?: number;
 }
 
 export type DayPlan = Partial<Record<Slot, PlanEntry>>;

@@ -5,6 +5,7 @@ import { Field, IngredientInput, NumberInput } from '../components/ui';
 import { categoryFor } from '../lib/builder';
 import { formatAmount } from '../lib/format';
 import { mustUseUp, noticeableLeftover, packFit } from '../lib/packs';
+import { PlateKcal } from '../components/PlateKcal';
 import { portionNutrients } from '../lib/portions';
 import { recipeTips } from '../lib/tips';
 import { href, navigate } from '../router';
@@ -435,6 +436,9 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
             <h2>Nährwerte pro Portion</h2>
             <p>
               <MacroLine n={nutrients} />
+            </p>
+            <p className="muted small">
+              <PlateKcal ingredients={draft.ingredients} />
             </p>
             <TipList tips={tips} catalog={catalog} />
             <details>

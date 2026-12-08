@@ -86,6 +86,54 @@ export function plateShares(needs: number[]): { shares: number[]; limited: boole
   return { shares: rounded.map((x) => Math.round(x * 1000) / 1000), limited };
 }
 
+/** Ziele, feste Extras und Telleranteil jeder Person an einem Tag. */
+export function personShares(persons: Person[], date: string, catalog: Catalog) {
+  const info = persons.map((person) => {
+    const targets = computeTargets(person, date);
+    const extrasNutrients = zeroNutrients();
+    for (const x of person.extras) {
+      const ing = catalog.ingredients.get(x.ingredientId);
+      if (ing) addInto(extrasNutrients, nutrientsFor(ing, x.amount));
+    }
+    return { person, targets, extrasNutrients };
+  });
+  return { info, ...plateShares(info.map((x) => x.targets.kcal - x.extrasNutrients.kcal)) };
+}
+
+export interface PlateGuide {
+  personId: string;
+  share: number;
+  kcal: number;
+  /** Gramm vom fertigen Gericht (nur wenn es gewogen wurde), auf 5 g gerundet */
+  grams?: number;
+  /** Faustregel: so viele von 10 gleich großen Kellen (auf halbe gerundet) */
+  ladles: number;
+}
+
+/**
+ * Anleitung zum Anrichten: Wie viel vom fertigen Gericht kommt auf jeden Teller?
+ * Nutzt die Anteile aus computeDay. Mit gewogenem Gericht in Gramm; der Rundungsrest geht an die letzte Person,
+ * damit die Summe genau dem Gewicht entspricht.
+ */
+export function plateGuide(entry: EntryResult, cookedGrams?: number): PlateGuide[] {
+  const weight = cookedGrams && cookedGrams > 0 ? cookedGrams : undefined;
+  let rest = weight ?? 0;
+  return entry.portions.map((p, i, all) => {
+    let grams: number | undefined;
+    if (weight !== undefined) {
+      grams = i === all.length - 1 ? rest : Math.round((weight * p.share) / 5) * 5;
+      rest -= grams;
+    }
+    return {
+      personId: p.personId,
+      share: p.share,
+      kcal: p.nutrients.kcal,
+      grams,
+      ladles: Math.round(p.share * 20) / 2,
+    };
+  });
+}
+
 export function computeDay(day: DayPlan, date: string, persons: Person[], catalog: Catalog): DayResult {
   const scale = persons.length ? persons.length / RECIPE_SERVINGS : 1;
   const entries: EntryResult[] = [];
@@ -109,16 +157,7 @@ export function computeDay(day: DayPlan, date: string, persons: Person[], catalo
   }
   const plannedSlots = entries.map((e) => e.slot);
 
-  const info = persons.map((person) => {
-    const targets = computeTargets(person, date);
-    const extrasNutrients = zeroNutrients();
-    for (const x of person.extras) {
-      const ing = catalog.ingredients.get(x.ingredientId);
-      if (ing) addInto(extrasNutrients, nutrientsFor(ing, x.amount));
-    }
-    return { person, targets, extrasNutrients };
-  });
-  const { shares, limited } = plateShares(info.map((x) => x.targets.kcal - x.extrasNutrients.kcal));
+  const { info, shares, limited } = personShares(persons, date, catalog);
 
   const personDays: PersonDay[] = info.map(({ person, targets, extrasNutrients }, i) => {
     const share = shares[i];

@@ -1,9 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { buildCatalog, type Catalog } from '../lib/catalog';
-import { computeWeek, type WeekResult } from '../lib/portions';
+import { computeWeek, personShares, type WeekResult } from '../lib/portions';
 import { addDays, todayIso } from '../lib/dates';
 import { emptyWeek, type PlannerContext } from '../lib/planner';
-import type { Ingredient, Recipe, WeekPlan } from '../types';
+import type { Ingredient, Person, Recipe, WeekPlan } from '../types';
 import { useStore } from './store';
 
 /** Alle Zutaten aus der Speicherdatei, alphabetisch. */
@@ -89,4 +89,14 @@ export function useMediaQuery(query: string): boolean {
     () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(query).matches,
     () => false,
   );
+}
+
+/** Telleranteil jeder Person nach heutigem Kalorienbedarf (für Rezeptliste, Baukasten und Editor). */
+export function usePlateShares(): { person: Person; share: number }[] {
+  const persons = useStore((s) => s.persons);
+  const catalog = useCatalog();
+  return useMemo(() => {
+    const { shares } = personShares(persons, todayIso(), catalog);
+    return persons.map((person, i) => ({ person, share: shares[i] }));
+  }, [persons, catalog]);
 }

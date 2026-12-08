@@ -13,6 +13,7 @@ import {
   buildRecipeFromKit,
   type KitSelection,
 } from '../lib/builder';
+import { PlateKcal } from '../components/PlateKcal';
 import { portionNutrients } from '../lib/portions';
 import { recipeTips } from '../lib/tips';
 import { href, navigate } from '../router';
@@ -190,6 +191,9 @@ export function BuilderView() {
                 <h3>{recipe.name}</h3>
                 <p>
                   <MacroLine n={nutrients} /> <span className="muted small">pro Portion</span>
+                </p>
+                <p className="muted small">
+                  <PlateKcal ingredients={recipe.ingredients} />
                 </p>
                 <p className="muted small">Mengen für 2 Portionen:</p>
                 <ul className="plain-list small">

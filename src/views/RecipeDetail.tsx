@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { MacroLine, NutrientTable } from '../components/NutrientTable';
 import { TipList } from '../components/TipList';
-import { Dialog, Empty, NumberInput, Tabs } from '../components/ui';
+import { Dialog, Empty, Field, NumberInput, Tabs } from '../components/ui';
 import { formatAmount } from '../lib/format';
 import { WEEKDAYS, addDays, mondayOf, todayIso } from '../lib/dates';
 import { mustUseUp, noticeableLeftover, packFit } from '../lib/packs';
-import { SLOT_LABEL, computeDay, portionNutrients } from '../lib/portions';
+import { SLOT_LABEL, computeDay, plateGuide, portionNutrients, type EntryResult } from '../lib/portions';
+import { formatNumber } from '../lib/nutrition';
 import { applyEntry, convertAmount, swapOptions } from '../lib/swap';
 import { recipeTips } from '../lib/tips';
 import { href, navigate } from '../router';
@@ -169,6 +170,16 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
       </header>
 
       {recipe.description && <p className="lead">{recipe.description}</p>}
+
+      {showPlates && result && (
+        <PlateBox
+          result={result}
+          names={new Map(eating.map((p) => [p.id, p.name]))}
+          cookedWeight={inPlan ? entry!.cookedWeight : undefined}
+          potWeight={inPlan ? entry!.potWeight : undefined}
+          onWeigh={inPlan ? (patch) => patchEntry(weekStart, dayIndex, slot, patch) : undefined}
+        />
+      )}
 
       <div className="recipe__layout">
         <section className="card" aria-labelledby="zutaten">
@@ -545,5 +556,120 @@ function PlanDialog({
       </div>
       {occupied && <p className="muted small">Dort ist bereits „{catalogName(occupied.recipeId)}“ eingeplant.</p>}
     </Dialog>
+  );
+}
+
+/** 5,5 → „5½“ */
+function halves(n: number): string {
+  const whole = Math.floor(n);
+  return n - whole >= 0.5 ? `${whole || ''}½` : String(whole);
+}
+
+/**
+ * Teller anrichten: Wie viel vom fertigen Gericht bekommt jede Person? Ohne Waage als Faustregel in Kellen,
+ * mit gewogenem Gericht in Gramm. Im Plan wird das Gewicht an der Mahlzeit gespeichert.
+ */
+function PlateBox({
+  result,
+  names,
+  cookedWeight,
+  potWeight,
+  onWeigh,
+}: {
+  result: EntryResult;
+  names: Map<string, string>;
+  cookedWeight?: number;
+  potWeight?: number;
+  onWeigh?: (patch: { cookedWeight?: number; potWeight?: number }) => void;
+}) {
+  // Außerhalb des Plans nur vorübergehend (nicht gespeichert)
+  const [local, setLocal] = useState<{ cookedWeight?: number; potWeight?: number }>({});
+  const weights = onWeigh ? { cookedWeight, potWeight } : local;
+  const set = (patch: { cookedWeight?: number; potWeight?: number }) =>
+    onWeigh ? onWeigh(patch) : setLocal((l) => ({ ...l, ...patch }));
+  const net = weights.cookedWeight ? weights.cookedWeight - (weights.potWeight ?? 0) : undefined;
+  const guide = plateGuide(result, net && net > 0 ? net : undefined);
+
+  return (
+    <section className="card plate-box" aria-labelledby="teller">
+      <h2 id="teller">Teller anrichten</h2>
+      <p className="plate-box__rule">
+        Von 10 gleich großen Kellen bekommt{' '}
+        {guide.map((g, i) => (
+          <span key={g.personId}>
+            {i > 0 && (i === guide.length - 1 ? ' und ' : ', ')}
+            {names.get(g.personId)} <strong>{halves(g.ladles)}</strong>
+          </span>
+        ))}
+        .
+      </p>
+      <div className="plate-box__weigh">
+        <Field label="Fertiges Gericht gewogen">
+          {(id) => (
+            <NumberInput
+              id={id}
+              value={weights.cookedWeight}
+              min={0}
+              unit="g"
+              placeholder="z. B. 1450"
+              onChange={(v) => set({ cookedWeight: v || undefined })}
+              onClear={() => set({ cookedWeight: undefined })}
+            />
+          )}
+        </Field>
+        <Field label="davon Topf/Schüssel" hint="leer gewogen; leer lassen, wenn die Waage tariert war">
+          {(id) => (
+            <NumberInput
+              id={id}
+              value={weights.potWeight}
+              min={0}
+              unit="g"
+              placeholder="optional"
+              onChange={(v) => set({ potWeight: v || undefined })}
+              onClear={() => set({ potWeight: undefined })}
+            />
+          )}
+        </Field>
+      </div>
+      {net !== undefined && net <= 0 && (
+        <p className="callout callout--warn">Der Topf wiegt mehr als das Gericht – bitte Gewichte prüfen.</p>
+      )}
+      <table className="plate-box__table">
+        <thead>
+          <tr>
+            <th scope="col">Person</th>
+            <th scope="col" className="num">
+              Anteil
+            </th>
+            {guide[0]?.grams !== undefined && (
+              <th scope="col" className="num">
+                auf den Teller
+              </th>
+            )}
+            <th scope="col" className="num">
+              kcal
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {guide.map((g) => (
+            <tr key={g.personId}>
+              <th scope="row">{names.get(g.personId)}</th>
+              <td className="num">{Math.round(g.share * 100)} %</td>
+              {g.grams !== undefined && (
+                <td className="num">
+                  <strong>{formatNumber(g.grams)} g</strong>
+                </td>
+              )}
+              <td className="num">{formatNumber(g.kcal)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted small">
+        Die Anteile richten sich nach dem Kalorienbedarf und gelten für jedes Gericht des Tages. Im Wochenplan wird
+        genau so gerechnet.
+      </p>
+    </section>
   );
 }

@@ -426,7 +426,12 @@ export const useStore = create<AppData & AppActions>()(
           const src = s.plans[from];
           if (!src) return {};
           const days = src.days.map((d) =>
-            Object.fromEntries(Object.entries(d).map(([k, e]) => [k, { ...e!, cooked: false, locked: false }])),
+            Object.fromEntries(
+              Object.entries(d).map(([k, e]) => [
+                k,
+                { ...e!, cooked: false, locked: false, cookedWeight: undefined, potWeight: undefined },
+              ]),
+            ),
           );
           return {
             plans: {

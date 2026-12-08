@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildBasePlan } from '../../data/basePlan';
 import { addDays } from '../dates';
-import { computeDay, computeWeek, plateShares } from '../portions';
+import { computeDay, computeWeek, plateGuide, plateShares } from '../portions';
 import { catalog, persons } from './fixtures';
 
 const plan = buildBasePlan('2026-12-07', addDays)[0];
@@ -85,5 +85,36 @@ describe('Telleranteile', () => {
     expect(plateShares([1800]).shares).toEqual([1]);
     const s3 = plateShares([2000, 1800, 1500]).shares;
     expect(s3.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
+  });
+});
+
+describe('Teller anrichten', () => {
+  const entry = () => computeDay(plan.days[0], '2026-12-07', persons, catalog).entries[0];
+
+  it('ohne Waage: Anteil, kcal und Faustregel in Kellen', () => {
+    const e = entry();
+    const guide = plateGuide(e);
+    expect(guide.map((g) => g.share)).toEqual(e.portions.map((p) => p.share));
+    expect(guide.map((g) => g.kcal)).toEqual(e.portions.map((p) => p.nutrients.kcal));
+    expect(guide.every((g) => g.grams === undefined)).toBe(true);
+    expect(guide.reduce((s, g) => s + g.ladles, 0)).toBe(10);
+    expect(guide.every((g) => Number.isInteger(g.ladles * 2))).toBe(true);
+  });
+
+  it('mit gewogenem Gericht: Gramm je Teller, auf 5 g gerundet, Summe genau das Gewicht', () => {
+    const e = entry();
+    const guide = plateGuide(e, 1453);
+    expect(guide.reduce((s, g) => s + g.grams!, 0)).toBe(1453);
+    expect(guide[0].grams! % 5).toBe(0);
+    expect(guide[0].grams!).toBeCloseTo(1453 * guide[0].share, -1);
+  });
+
+  it('eine Person bekommt alles', () => {
+    const day = computeDay(plan.days[0], '2026-12-07', [persons[0]], catalog);
+    expect(plateGuide(day.entries[0], 800)).toMatchObject([{ share: 1, grams: 800, ladles: 10 }]);
+  });
+
+  it('ignoriert ein Gewicht von 0', () => {
+    expect(plateGuide(entry(), 0)[0].grams).toBeUndefined();
   });
 });

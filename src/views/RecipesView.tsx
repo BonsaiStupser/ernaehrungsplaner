@@ -3,7 +3,7 @@ import { Empty, Tabs } from '../components/ui';
 import { formatNumber } from '../lib/nutrition';
 import { portionNutrients } from '../lib/portions';
 import { href } from '../router';
-import { useCatalog, useRecipes } from '../state/hooks';
+import { useCatalog, usePlateShares, useRecipes } from '../state/hooks';
 import { useStore } from '../state/store';
 import type { MealType } from '../types';
 import { CATEGORY_LABEL } from '../lib/labels';
@@ -15,6 +15,7 @@ export function RecipesView() {
   const allRecipes = useRecipes(true);
   const catalog = useCatalog();
   const favorites = useStore((s) => s.favorites);
+  const plates = usePlateShares();
   const hidden = useStore((s) => s.hiddenRecipes);
   const { restoreRecipe, resetRecipe } = useStore.getState();
   const modified = allRecipes.filter((r) => r.origin === 'basis' && r.modified);
@@ -51,7 +52,12 @@ export function RecipesView() {
       <header className="page__header">
         <div>
           <h1>Rezepte</h1>
-          <p className="muted">{recipes.length} Rezepte · Mengen gelten für 2 Portionen, Nährwerte pro Portion.</p>
+          <p className="muted">
+            {recipes.length} Rezepte · Mengen gelten für 2 Portionen.{' '}
+            {plates.length > 1
+              ? `Gekocht wird das ganze Rezept; kcal pro Teller nach Kalorienbedarf (${plates.map((p) => `${p.person.name} ${Math.round(p.share * 100)} %`).join(', ')}).`
+              : 'Nährwerte pro Portion.'}
+          </p>
         </div>
         <div className="toolbar">
           <a className="btn btn--primary" href={href('rezepte', 'neu')}>
@@ -118,8 +124,15 @@ export function RecipesView() {
                   </span>
                 </a>
                 <span className="recipe-card__meta">
-                  {r.prepMinutes + r.cookMinutes} min · {formatNumber(n.kcal)} kcal · {formatNumber(n.protein)} g
-                  Protein
+                  {r.prepMinutes + r.cookMinutes} min ·{' '}
+                  {plates.length > 1
+                    ? plates
+                        .map(
+                          // n gilt pro Portion; wie im Plan kocht man für alle Personen und teilt nach Anteil
+                          (p) => `${p.person.name} ${formatNumber(n.kcal * plates.length * p.share)}`,
+                        )
+                        .join(' · ') + ' kcal'
+                    : `${formatNumber(n.kcal)} kcal · ${formatNumber(n.protein)} g Protein`}
                 </span>
                 <span className="recipe-card__tags">
                   {r.category && <span className="pill pill--soft">{CATEGORY_LABEL[r.category]}</span>}
