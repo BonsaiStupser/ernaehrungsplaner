@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { addDays, mondayOf, todayIso } from './lib/dates';
 import { href, useRoute } from './router';
 import { useStore } from './state/store';
@@ -15,14 +16,14 @@ import { WeekView } from './views/WeekView';
 
 /** Kapitel des Buchs; erscheinen als Registerreiter am Seitenrand. */
 const NAV = [
-  { id: 'woche', label: 'Wochenplan', numeral: 'I' },
-  { id: 'mealprep', label: 'Meal Prep', numeral: 'II' },
-  { id: 'einkauf', label: 'Einkauf', numeral: 'III' },
-  { id: 'rezepte', label: 'Rezepte', numeral: 'IV' },
-  { id: 'vorrat', label: 'Vorrat', numeral: 'V' },
-  { id: 'personen', label: 'Personen', numeral: 'VI' },
-  { id: 'zutaten', label: 'Zutaten', numeral: 'VII' },
-  { id: 'daten', label: 'Daten', numeral: 'VIII' },
+  { id: 'woche', label: 'Wochenplan', short: 'Woche', numeral: 'I', primary: true },
+  { id: 'mealprep', label: 'Meal Prep', short: 'Meal Prep', numeral: 'II', primary: false },
+  { id: 'einkauf', label: 'Einkauf', short: 'Einkauf', numeral: 'III', primary: true },
+  { id: 'rezepte', label: 'Rezepte', short: 'Rezepte', numeral: 'IV', primary: true },
+  { id: 'vorrat', label: 'Vorrat', short: 'Vorrat', numeral: 'V', primary: true },
+  { id: 'personen', label: 'Personen', short: 'Personen', numeral: 'VI', primary: false },
+  { id: 'zutaten', label: 'Zutaten', short: 'Zutaten', numeral: 'VII', primary: false },
+  { id: 'daten', label: 'Daten', short: 'Daten', numeral: 'VIII', primary: false },
 ];
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -82,6 +83,8 @@ export default function App() {
 
   const active = NAV.some((n) => n.id === section) ? section : section === 'baukasten' ? 'rezepte' : 'woche';
   const chapter = NAV.find((n) => n.id === active)!;
+  const linkTo = (id: string) => (WEEK_CHAPTERS.has(id) && WEEK_CHAPTERS.has(section) ? href(id, week) : href(id));
+  const [moreOpen, setMoreOpen] = useState(false);
   return (
     <>
       <a className="skip-link" href="#inhalt">
@@ -108,11 +111,7 @@ export default function App() {
           <ul>
             {NAV.map((n) => (
               <li key={n.id}>
-                <a
-                  className="register__tab"
-                  href={WEEK_CHAPTERS.has(n.id) && WEEK_CHAPTERS.has(section) ? href(n.id, week) : href(n.id)}
-                  aria-current={active === n.id ? 'page' : undefined}
-                >
+                <a className="register__tab" href={linkTo(n.id)} aria-current={active === n.id ? 'page' : undefined}>
                   <span className="register__numeral" aria-hidden="true">
                     {n.numeral}
                   </span>
@@ -123,6 +122,58 @@ export default function App() {
           </ul>
         </nav>
       </div>
+      {/* Auf dem Handy: Tab-Leiste am unteren Rand, seltene Kapitel unter „Mehr“ */}
+      <nav className="tabbar" aria-label="Hauptnavigation (Handy)">
+        {moreOpen && (
+          <ul className="tabbar__more">
+            {NAV.filter((n) => !n.primary).map((n) => (
+              <li key={n.id}>
+                <a
+                  href={linkTo(n.id)}
+                  aria-current={active === n.id ? 'page' : undefined}
+                  onClick={() => setMoreOpen(false)}
+                >
+                  <span className="register__numeral" aria-hidden="true">
+                    {n.numeral}
+                  </span>
+                  {n.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ul className="tabbar__main">
+          {NAV.filter((n) => n.primary).map((n) => (
+            <li key={n.id}>
+              <a
+                className="tabbar__tab"
+                href={linkTo(n.id)}
+                aria-current={active === n.id ? 'page' : undefined}
+                onClick={() => setMoreOpen(false)}
+              >
+                <span className="tabbar__numeral" aria-hidden="true">
+                  {n.numeral}
+                </span>
+                {n.short}
+              </a>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              className="tabbar__tab"
+              aria-expanded={moreOpen}
+              aria-current={!chapter.primary ? 'page' : undefined}
+              onClick={() => setMoreOpen((o) => !o)}
+            >
+              <span className="tabbar__numeral" aria-hidden="true">
+                …
+              </span>
+              Mehr
+            </button>
+          </li>
+        </ul>
+      </nav>
     </>
   );
 }

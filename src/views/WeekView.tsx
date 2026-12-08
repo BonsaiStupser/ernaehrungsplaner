@@ -1,15 +1,15 @@
-import { useMemo, useState } from 'react';
+import { type HTMLAttributes, useMemo, useState } from 'react';
 import { MacroLine, NutrientTable } from '../components/NutrientTable';
 import { Dialog, Empty } from '../components/ui';
-import { WEEKDAYS, addDays, formatShort, mondayOf, todayIso, weekLabel } from '../lib/dates';
+import { WEEKDAYS, WEEKDAYS_SHORT, addDays, formatShort, mondayOf, todayIso, weekLabel } from '../lib/dates';
 import { formatAmount } from '../lib/format';
 import { buildPrepPlan, type PrepVerdict } from '../lib/mealprep';
 import { formatNumber } from '../lib/nutrition';
 import { autoFill, canMove, fitsSlot, suggestionsFor } from '../lib/planner';
-import { SLOT_LABEL, type DayResult } from '../lib/portions';
+import { SLOT_LABEL, type DayResult, type PersonDay, type PersonPortion } from '../lib/portions';
 import { rateNutrient, type PersonTargets } from '../lib/targets';
 import { href, navigate } from '../router';
-import { usePlannerContext, useRecipes, useWeekResult } from '../state/hooks';
+import { PHONE_QUERY, useMediaQuery, usePlannerContext, useRecipes, useWeekResult } from '../state/hooks';
 import { useStore } from '../state/store';
 import { NUTRIENT_KEYS, SLOTS, type Nutrients, type PlanEntry, type Slot } from '../types';
 
@@ -62,6 +62,14 @@ export function WeekView({ weekStart }: { weekStart: string }) {
     if (hasContent && !confirm(`Die Woche ${weekLabel(nextWeek)} ist schon geplant. Überschreiben?`)) return;
     copyWeek(weekStart, nextWeek);
     navigate(href('woche', nextWeek));
+  };
+
+  const phone = useMediaQuery(PHONE_QUERY);
+  const handlers: MealHandlers = {
+    onPick: (day, slot) => setPicking({ day, slot }),
+    onEdit: (day, slot) => setEditing({ day, slot }),
+    onToggleLock: (day, slot) => patchEntry(weekStart, day, slot, { locked: !plan.days[day][slot]?.locked }),
+    onToggleCooked: (day, slot) => toggleCooked(day, slot, plan.days[day][slot]!),
   };
 
   const toggleCooked = (day: number, slot: Slot, entry: PlanEntry) => {
@@ -142,18 +150,27 @@ export function WeekView({ weekStart }: { weekStart: string }) {
         </div>
       </header>
 
-      <WeekTable
-        weekStart={weekStart}
-        today={today}
-        days={plan.days}
-        results={week.days}
-        prepMark={prepMark}
-        onPick={(day, slot) => setPicking({ day, slot })}
-        onEdit={(day, slot) => setEditing({ day, slot })}
-        onToggleLock={(day, slot) => patchEntry(weekStart, day, slot, { locked: !plan.days[day][slot]?.locked })}
-        onToggleCooked={(day, slot) => toggleCooked(day, slot, plan.days[day][slot]!)}
-        onMove={(from, to) => moveEntry(weekStart, from, to)}
-      />
+      {phone ? (
+        <WeekDays
+          key={weekStart}
+          weekStart={weekStart}
+          today={today}
+          days={plan.days}
+          results={week.days}
+          prepMark={prepMark}
+          {...handlers}
+        />
+      ) : (
+        <WeekTable
+          weekStart={weekStart}
+          today={today}
+          days={plan.days}
+          results={week.days}
+          prepMark={prepMark}
+          {...handlers}
+          onMove={(from, to) => moveEntry(weekStart, from, to)}
+        />
+      )}
 
       <div className="week-notes">
         {persons.map((person) => {
@@ -245,26 +262,18 @@ function WeekTable({
   days,
   results,
   prepMark,
-  onPick,
-  onEdit,
-  onToggleLock,
-  onToggleCooked,
   onMove,
-}: {
+  ...handlers
+}: MealHandlers & {
   weekStart: string;
   today: string;
   days: Partial<Record<Slot, PlanEntry>>[];
   results: DayResult[];
   prepMark: (day: number, slot: Slot) => string | undefined;
-  onPick: (day: number, slot: Slot) => void;
-  onEdit: (day: number, slot: Slot) => void;
-  onToggleLock: (day: number, slot: Slot) => void;
-  onToggleCooked: (day: number, slot: Slot) => void;
   onMove: (from: [number, Slot], to: [number, Slot]) => void;
 }) {
   const persons = useStore((s) => s.persons);
-  const recipes = useRecipes(true);
-  const byId = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes]);
+  const byId = useRecipeMap();
   // Drag & Drop: Mahlzeiten tauschen (gesperrte und gekochte bleiben, Hauptgerichte nur auf Mittag/Abend)
   const [dragging, setDragging] = useState<[number, Slot] | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -296,7 +305,6 @@ function WeekTable({
             {days.map((day, i) => {
               const entry = day[slot];
               const recipe = entry && byId.get(entry.recipeId);
-              const what = `${WEEKDAYS[i]} ${SLOT_LABEL[slot]}`;
               const mark = entry && prepMark(i, slot);
               return (
                 <td
@@ -327,84 +335,34 @@ function WeekTable({
                     setOver(null);
                   }}
                 >
-                  {entry ? (
-                    <div
-                      className={movable(entry) ? 'meal meal--draggable' : 'meal'}
-                      draggable={movable(entry)}
-                      title={movable(entry) ? 'Zum Tauschen auf eine andere Mahlzeit ziehen' : undefined}
-                      onDragStart={(e) => {
-                        e.dataTransfer.effectAllowed = 'move';
-                        e.dataTransfer.setData('text/plain', `${i}|${slot}`);
-                        setDragging([i, slot]);
-                      }}
-                      onDragEnd={() => {
-                        setDragging(null);
-                        setOver(null);
-                      }}
-                    >
-                      <a
-                        draggable={false}
-                        className="meal__name"
-                        href={`${href('rezepte', entry.recipeId)}?woche=${weekStart}&tag=${i}&slot=${slot}`}
-                      >
-                        {recipe?.name ?? 'Unbekanntes Rezept'}
-                      </a>
-                      {(entry.swaps?.length || entry.amounts || mark) && (
-                        <span className="meal__notes">
-                          {entry.swaps?.length ? <span>getauscht</span> : null}
-                          {entry.amounts ? <span>Mengen angepasst</span> : null}
-                          {mark && (
-                            <a className="meal__prep" href={href('mealprep', weekStart)}>
-                              {mark}
-                            </a>
-                          )}
-                        </span>
-                      )}
-                      <span className="meal__actions">
-                        <button
-                          type="button"
-                          className="btn btn--icon btn--small"
-                          aria-pressed={!!entry.cooked}
-                          onClick={() => onToggleCooked(i, slot)}
-                          title={
-                            entry.cooked
-                              ? 'Als nicht gekocht markieren'
-                              : 'Als gekocht markieren (bucht Zutaten aus dem Vorrat aus)'
+                  <MealContent
+                    entry={entry}
+                    name={recipe?.name}
+                    weekStart={weekStart}
+                    day={i}
+                    slot={slot}
+                    mark={mark}
+                    portions={results[i].entries.find((e) => e.slot === slot)?.portions}
+                    compact
+                    {...handlers}
+                    drag={
+                      movable(entry)
+                        ? {
+                            draggable: true,
+                            title: 'Zum Tauschen auf eine andere Mahlzeit ziehen',
+                            onDragStart: (e) => {
+                              e.dataTransfer.effectAllowed = 'move';
+                              e.dataTransfer.setData('text/plain', `${i}|${slot}`);
+                              setDragging([i, slot]);
+                            },
+                            onDragEnd: () => {
+                              setDragging(null);
+                              setOver(null);
+                            },
                           }
-                          aria-label={`${what} gekocht`}
-                        >
-                          ✓
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--icon btn--small"
-                          aria-pressed={!!entry.locked}
-                          onClick={() => onToggleLock(i, slot)}
-                          title={entry.locked ? 'Entsperren' : 'Sperren – wird beim Neu-Vorschlagen nicht ersetzt'}
-                          aria-label={`${what} sperren`}
-                        >
-                          {entry.locked ? '🔒' : '🔓'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--icon btn--small"
-                          onClick={() => onEdit(i, slot)}
-                          aria-label={`${what} bearbeiten`}
-                        >
-                          ⋯
-                        </button>
-                      </span>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn--dashed meal__add"
-                      onClick={() => onPick(i, slot)}
-                      aria-label={`${what} wählen`}
-                    >
-                      + wählen
-                    </button>
-                  )}
+                        : undefined
+                    }
+                  />
                 </td>
               );
             })}
@@ -418,36 +376,14 @@ function WeekTable({
             {results.map((r, i) => {
               const pd = r.persons.find((x) => x.personId === p.id);
               if (!pd?.plannedSlots.length) return <td key={i} className={todayClass(i)} />;
-              const diff = pd.nutrients.kcal - pd.goalKcal;
-              const off = Math.abs(diff) > pd.goalKcal * 0.1;
-              const hasSnack = !!days[i].snack;
+              const off = Math.abs(pd.nutrients.kcal - pd.goalKcal) > pd.goalKcal * 0.1;
               return (
                 <td
                   key={i}
                   className={[todayClass(i), off && 'warn'].filter(Boolean).join(' ') || undefined}
-                  title={[
-                    `${formatNumber(pd.nutrients.fat)} g Fett, ${formatNumber(pd.nutrients.carbs)} g Kohlenhydrate`,
-                    persons.length > 1 && `${Math.round(pd.share * 100)} % von jedem Gericht`,
-                    pd.limited && 'Telleranteil begrenzt – Bedarf sehr unterschiedlich',
-                    diff < -pd.goalKcal * 0.1 && !hasSnack && 'Tipp: Snack ergänzen',
-                  ]
-                    .filter(Boolean)
-                    .join(' – ')}
+                  title={dayNotes(pd, persons.length, !!days[i].snack).join(' – ')}
                 >
-                  <span className="day-total">
-                    <span>
-                      <strong>{formatNumber(pd.nutrients.kcal)}</strong>/{formatNumber(pd.goalKcal)} kcal
-                    </span>
-                    <span>
-                      <strong>{formatNumber(pd.nutrients.protein)}</strong>/{formatNumber(pd.goalProtein)} g Protein
-                    </span>
-                    {off && (
-                      <span className="day-total__diff">
-                        {diff > 0 ? '+' : '−'}
-                        {formatNumber(Math.abs(diff))} kcal{diff < 0 && !hasSnack ? ' · Snack?' : ''}
-                      </span>
-                    )}
-                  </span>
+                  <DayTotal pd={pd} hasSnack={!!days[i].snack} />
                 </td>
               );
             })}
@@ -455,6 +391,265 @@ function WeekTable({
         ))}
       </tfoot>
     </table>
+  );
+}
+
+/** Alle Rezepte (auch ausgeblendete) nach ID. */
+function useRecipeMap() {
+  const recipes = useRecipes(true);
+  return useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes]);
+}
+
+interface MealHandlers {
+  onPick: (day: number, slot: Slot) => void;
+  onEdit: (day: number, slot: Slot) => void;
+  onToggleLock: (day: number, slot: Slot) => void;
+  onToggleCooked: (day: number, slot: Slot) => void;
+}
+
+/** Eine Mahlzeit im Plan: Name, Vermerke, Teller je Person und Aktionen (oder „+ wählen“). */
+function MealContent({
+  entry,
+  name,
+  weekStart,
+  day,
+  slot,
+  mark,
+  portions,
+  compact,
+  drag,
+  onPick,
+  onEdit,
+  onToggleLock,
+  onToggleCooked,
+}: MealHandlers & {
+  entry: PlanEntry | undefined;
+  name: string | undefined;
+  weekStart: string;
+  day: number;
+  slot: Slot;
+  mark: string | undefined;
+  portions: PersonPortion[] | undefined;
+  /** Wochenraster: Teller nur als kcal-Zahlen (Namen im Tooltip) */
+  compact?: boolean;
+  drag?: HTMLAttributes<HTMLDivElement> & { draggable?: boolean };
+}) {
+  const persons = useStore((s) => s.persons);
+  const nameOf = (id: string) => persons.find((x) => x.id === id)?.name ?? 'Person';
+  const what = `${WEEKDAYS[day]} ${SLOT_LABEL[slot]}`;
+  if (!entry)
+    return (
+      <button
+        type="button"
+        className="btn btn--dashed meal__add"
+        onClick={() => onPick(day, slot)}
+        aria-label={`${what} wählen`}
+      >
+        + wählen
+      </button>
+    );
+  return (
+    <div className={drag ? 'meal meal--draggable' : 'meal'} {...drag}>
+      <a
+        draggable={false}
+        className="meal__name"
+        href={`${href('rezepte', entry.recipeId)}?woche=${weekStart}&tag=${day}&slot=${slot}`}
+      >
+        {name ?? 'Unbekanntes Rezept'}
+      </a>
+      {portions && portions.length > 1 && (
+        <span
+          className="meal__plates"
+          title={`Teller: ${portions.map((pp) => `${nameOf(pp.personId)} ${Math.round(pp.share * 100)} % · ${formatNumber(pp.nutrients.kcal)} kcal`).join(', ')}`}
+        >
+          {compact ? (
+            <span>{portions.map((pp) => formatNumber(pp.nutrients.kcal)).join(' / ')} kcal</span>
+          ) : (
+            portions.map((pp) => (
+              <span key={pp.personId}>
+                {nameOf(pp.personId)} {Math.round(pp.share * 100)} % · {formatNumber(pp.nutrients.kcal)} kcal
+              </span>
+            ))
+          )}
+        </span>
+      )}
+      {(entry.swaps?.length || entry.amounts || mark) && (
+        <span className="meal__notes">
+          {entry.swaps?.length ? <span>getauscht</span> : null}
+          {entry.amounts ? <span>Mengen angepasst</span> : null}
+          {mark && (
+            <a className="meal__prep" href={href('mealprep', weekStart)}>
+              {mark}
+            </a>
+          )}
+        </span>
+      )}
+      <span className="meal__actions">
+        <button
+          type="button"
+          className="btn btn--icon btn--small"
+          aria-pressed={!!entry.cooked}
+          onClick={() => onToggleCooked(day, slot)}
+          title={
+            entry.cooked ? 'Als nicht gekocht markieren' : 'Als gekocht markieren (bucht Zutaten aus dem Vorrat aus)'
+          }
+          aria-label={`${what} gekocht`}
+        >
+          ✓
+        </button>
+        <button
+          type="button"
+          className="btn btn--icon btn--small"
+          aria-pressed={!!entry.locked}
+          onClick={() => onToggleLock(day, slot)}
+          title={entry.locked ? 'Entsperren' : 'Sperren – wird beim Neu-Vorschlagen nicht ersetzt'}
+          aria-label={`${what} sperren`}
+        >
+          {entry.locked ? '🔒' : '🔓'}
+        </button>
+        <button
+          type="button"
+          className="btn btn--icon btn--small"
+          onClick={() => onEdit(day, slot)}
+          aria-label={`${what} bearbeiten`}
+        >
+          ⋯
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/** Hinweise zur Tagesbilanz einer Person (am Desktop als Tooltip, auf dem Handy sichtbar). */
+function dayNotes(pd: PersonDay, personCount: number, hasSnack: boolean): string[] {
+  const notes = [`${formatNumber(pd.nutrients.fat)} g Fett, ${formatNumber(pd.nutrients.carbs)} g Kohlenhydrate`];
+  if (personCount > 1) notes.push(`${Math.round(pd.share * 100)} % von jedem Gericht`);
+  if (pd.limited) notes.push('Telleranteil begrenzt – Bedarf sehr unterschiedlich');
+  if (pd.nutrients.kcal - pd.goalKcal < -pd.goalKcal * 0.1 && !hasSnack) notes.push('Tipp: Snack ergänzen');
+  return notes;
+}
+
+function DayTotal({ pd, hasSnack }: { pd: PersonDay; hasSnack: boolean }) {
+  const diff = pd.nutrients.kcal - pd.goalKcal;
+  const off = Math.abs(diff) > pd.goalKcal * 0.1;
+  return (
+    <span className="day-total">
+      <span>
+        <strong>{formatNumber(pd.nutrients.kcal)}</strong>/{formatNumber(pd.goalKcal)} kcal
+      </span>
+      <span>
+        <strong>{formatNumber(pd.nutrients.protein)}</strong>/{formatNumber(pd.goalProtein)} g Protein
+      </span>
+      {off && (
+        <span className="day-total__diff">
+          {diff > 0 ? '+' : '−'}
+          {formatNumber(Math.abs(diff))} kcal{diff < 0 && !hasSnack ? ' · Snack?' : ''}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Handy-Ansicht: ein Tag auf einmal. Oben die Wochentage zum Antippen (oder seitlich wischen),
+ * darunter die vier Mahlzeiten und die Tagesbilanz je Person.
+ */
+function WeekDays({
+  weekStart,
+  today,
+  days,
+  results,
+  prepMark,
+  ...handlers
+}: MealHandlers & {
+  weekStart: string;
+  today: string;
+  days: Partial<Record<Slot, PlanEntry>>[];
+  results: DayResult[];
+  prepMark: (day: number, slot: Slot) => string | undefined;
+}) {
+  const persons = useStore((s) => s.persons);
+  const byId = useRecipeMap();
+  const todayIndex = days.findIndex((_, i) => addDays(weekStart, i) === today);
+  const [selected, setSelected] = useState(Math.max(0, todayIndex));
+  const [touchX, setTouchX] = useState<number | null>(null);
+  const day = days[selected];
+  const result = results[selected];
+  const go = (delta: number) => setSelected((d) => Math.min(days.length - 1, Math.max(0, d + delta)));
+
+  return (
+    <section
+      className="week-days"
+      aria-label={`Wochenplan ${weekLabel(weekStart)}`}
+      onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touchX === null) return;
+        const dx = e.changedTouches[0].clientX - touchX;
+        if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+        setTouchX(null);
+      }}
+    >
+      <div className="day-strip">
+        {days.map((d, i) => {
+          const count = SLOTS.filter((sl) => d[sl]).length;
+          return (
+            <button
+              key={i}
+              type="button"
+              className={i === todayIndex ? 'day-strip__day is-today' : 'day-strip__day'}
+              aria-pressed={i === selected}
+              aria-label={`${WEEKDAYS[i]}, ${formatShort(addDays(weekStart, i))}, ${count} Mahlzeiten`}
+              onClick={() => setSelected(i)}
+            >
+              <span className="day-strip__name">{WEEKDAYS_SHORT[i]}</span>
+              <span className="day-strip__date">{Number(addDays(weekStart, i).slice(8))}.</span>
+              <span className="day-strip__dots" aria-hidden="true">
+                {'•'.repeat(count)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <h2 className="week-days__title">
+        {WEEKDAYS[selected]}
+        <span className="muted"> · {formatShort(addDays(weekStart, selected))}</span>
+        {selected === todayIndex && <span className="pill">Heute</span>}
+      </h2>
+      <ul className="day-meals">
+        {SLOTS.map((slot) => {
+          const entry = day[slot];
+          return (
+            <li key={slot} className={entry?.cooked ? 'day-meal meal--cooked' : 'day-meal'}>
+              <span className="day-meal__slot">{SLOT_LABEL[slot]}</span>
+              <MealContent
+                entry={entry}
+                name={entry && byId.get(entry.recipeId)?.name}
+                weekStart={weekStart}
+                day={selected}
+                slot={slot}
+                mark={entry && prepMark(selected, slot)}
+                portions={result.entries.find((e) => e.slot === slot)?.portions}
+                {...handlers}
+              />
+            </li>
+          );
+        })}
+      </ul>
+      <div className="day-balance">
+        {persons.map((p) => {
+          const pd = result.persons.find((x) => x.personId === p.id);
+          if (!pd?.plannedSlots.length) return null;
+          const off = Math.abs(pd.nutrients.kcal - pd.goalKcal) > pd.goalKcal * 0.1;
+          return (
+            <div key={p.id} className={off ? 'day-balance__person warn' : 'day-balance__person'}>
+              <strong className="day-balance__name">{p.name}</strong>
+              <DayTotal pd={pd} hasSnack={!!day.snack} />
+              <span className="day-balance__notes">{dayNotes(pd, persons.length, !!day.snack).join(' · ')}</span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -558,9 +753,18 @@ function EntryDialog({
   onClose: () => void;
   onReplace: () => void;
 }) {
-  const { patchEntry, setEntry } = useStore.getState();
-  const { catalog } = useWeekResult(weekStart);
+  const { patchEntry, setEntry, moveEntry } = useStore.getState();
+  const { catalog, plan } = useWeekResult(weekStart);
   const recipe = catalog.recipes.get(entry.recipeId);
+  // Ziele zum Verschieben/Tauschen – dieselben Regeln wie beim Ziehen mit der Maus
+  const from: [number, Slot] = [target.day, target.slot];
+  const moveTargets = plan.days.flatMap((d, day) =>
+    SLOTS.filter((slot) => canMove(plan.days, from, [day, slot], catalog.recipes)).map((slot) => ({
+      key: `${day}|${slot}`,
+      label: `${WEEKDAYS[day]}, ${SLOT_LABEL[slot]}${d[slot] ? ` – tauschen mit ${catalog.recipes.get(d[slot]!.recipeId)?.name ?? 'Rezept'}` : ''}`,
+    })),
+  );
+  const [moveTo, setMoveTo] = useState('');
 
   return (
     <Dialog
@@ -628,6 +832,36 @@ function EntryDialog({
           </button>
         </p>
       ) : null}
+      {moveTargets.length > 0 && (
+        <div className="move-form">
+          <label htmlFor="move-target">Verschieben oder tauschen</label>
+          <div className="move-form__row">
+            <select id="move-target" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+              <option value="">Tag und Mahlzeit wählen …</option>
+              {moveTargets.map((t) => (
+                <option key={t.key} value={t.key}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn"
+              disabled={!moveTo}
+              onClick={() => {
+                const [day, slot] = moveTo.split('|');
+                moveEntry(weekStart, from, [Number(day), slot as Slot]);
+                onClose();
+              }}
+            >
+              Verschieben
+            </button>
+          </div>
+        </div>
+      )}
+      {(entry.locked || entry.cooked) && (
+        <p className="muted small">Gesperrte oder gekochte Mahlzeiten bleiben an ihrem Platz.</p>
+      )}
     </Dialog>
   );
 }

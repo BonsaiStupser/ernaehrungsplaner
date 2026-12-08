@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { buildCatalog, type Catalog } from '../lib/catalog';
 import { computeWeek, type WeekResult } from '../lib/portions';
 import { addDays, todayIso } from '../lib/dates';
@@ -72,4 +72,21 @@ export function usePlannerContext(weekStart: string): PlannerContext {
       today: todayIso(),
     };
   }, [catalog, persons, pantry, plans, hiddenRecipes, favorites, weekStart]);
+}
+
+/** Handy und Tablet: bis 900 px zeigen Wochenplan und Navigation eine eigene Ansicht. */
+export const PHONE_QUERY = '(max-width: 900px)';
+
+/** true, solange die Media Query zutrifft (ohne Browser, z. B. in Tests: false). */
+export function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+      const mq = window.matchMedia(query);
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    },
+    () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(query).matches,
+    () => false,
+  );
 }
