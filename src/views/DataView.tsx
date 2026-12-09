@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Field, Fold, PageHeader, Tabs, Titled } from '../components/ui';
 import { download } from '../lib/format';
 import { daysBetween, formatShort, todayIso } from '../lib/dates';
+import type { Choice } from '../lib/merge';
 import { SyncError } from '../lib/sync';
 import { exportData, isAppData, useStore } from '../state/store';
 import {
@@ -10,6 +11,7 @@ import {
   disconnect,
   renameDevice,
   resolveConflict,
+  resolveMerge,
   setupCode,
   setupNew,
   syncNow,
@@ -173,6 +175,75 @@ export function DataView() {
   );
 }
 
+/**
+ * Konflikt beim Zusammenführen: Für jede Stelle, die beide Geräte unterschiedlich geändert haben, wählt der Nutzer
+ * eine Seite. Alle anderen Änderungen beider Geräte werden ohnehin übernommen.
+ */
+function MergeConflicts({
+  conflicts,
+  remoteDevice,
+}: {
+  conflicts: { key: string; what: string; mine: string; theirs: string }[];
+  remoteDevice: string;
+}) {
+  const [choices, setChoices] = useState<Record<string, Choice>>({});
+  const [busy, setBusy] = useState(false);
+  const all = (choice: Choice) => setChoices(Object.fromEntries(conflicts.map((c) => [c.key, choice])));
+  const complete = conflicts.every((c) => choices[c.key]);
+  const apply = async () => {
+    setBusy(true);
+    try {
+      await resolveMerge(choices);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="callout callout--warn sync-merge">
+      <p>
+        Alle anderen Änderungen beider Geräte werden übernommen.{' '}
+        {conflicts.length === 1 ? 'Diese Stelle' : 'Diese Stellen'} haben beide geändert – was soll gelten?
+      </p>
+      <ul className="merge-list">
+        {conflicts.map((c) => (
+          <li key={c.key}>
+            <strong>{c.what}</strong>
+            {(['mine', 'theirs'] as const).map((side) => (
+              <label key={side} className="check">
+                <input
+                  type="radio"
+                  name={c.key}
+                  checked={choices[c.key] === side}
+                  onChange={() => setChoices((x) => ({ ...x, [c.key]: side }))}
+                />
+                <span>
+                  {side === 'mine' ? c.mine : c.theirs}{' '}
+                  <span className="muted">({side === 'mine' ? 'dieses Gerät' : remoteDevice})</span>
+                </span>
+              </label>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <div className="btn-row btn-row--stack">
+        {conflicts.length > 1 && (
+          <>
+            <button type="button" className="btn" onClick={() => all('mine')}>
+              Überall meins
+            </button>
+            <button type="button" className="btn" onClick={() => all('theirs')}>
+              Überall „{remoteDevice}“
+            </button>
+          </>
+        )}
+        <button type="button" className="btn btn--primary" disabled={!complete || busy} onClick={() => void apply()}>
+          {busy ? 'Einen Moment …' : 'Übernehmen'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Gemeinsamer Stand über einen geheimen GitHub Gist: einrichten, verbinden, Status und Konflikte. */
 function SyncCard({ onMessage }: { onMessage: (m: Message) => void }) {
   const sync = useSyncStatus();
@@ -302,10 +373,19 @@ function SyncCard({ onMessage }: { onMessage: (m: Message) => void }) {
           : sync.state === 'error'
             ? sync.message
             : sync.state === 'conflict'
-              ? 'Beide Geräte haben etwas geändert.'
+              ? sync.conflicts
+                ? 'Beide Geräte haben dieselbe Stelle geändert.'
+                : 'Beide Geräte haben etwas geändert.'
               : `Abgeglichen ${when(sync.lastSyncAt)}`}
       </p>
-      {sync.state === 'conflict' && sync.remote && (
+      {sync.state === 'conflict' && sync.remote && sync.conflicts && (
+        <MergeConflicts
+          key={sync.conflicts.map((c) => c.key).join('|')}
+          conflicts={sync.conflicts}
+          remoteDevice={sync.remote.device}
+        />
+      )}
+      {sync.state === 'conflict' && sync.remote && !sync.conflicts && (
         <div className="callout callout--warn">
           <p>
             Welcher Stand soll gelten? Der andere ist von „{sync.remote.device}“ ({when(sync.remote.savedAt)}). Der

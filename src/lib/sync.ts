@@ -12,6 +12,8 @@ import type { Ingredient, Recipe } from '../types';
 export const SYNC_FILE = 'ernaehrungsplaner.json';
 /** Sync-Einstellung im localStorage; liegt bewusst außerhalb der Daten (Import und Zurücksetzen ändern sie nicht). */
 export const SYNC_KEY = 'ernaehrungsplaner-sync';
+/** Letzter gemeinsamer Stand (kompakt) – Grundlage zum Zusammenführen bei gleichzeitigen Änderungen */
+export const SYNC_BASE_KEY = 'ernaehrungsplaner-sync-base';
 const APP_ID = 'ernaehrungsplaner';
 const API = 'https://api.github.com';
 
@@ -84,6 +86,38 @@ export function keepSyncedAcrossUpgrade(before: AppData, after: AppData): void {
     localStorage.setItem(SYNC_KEY, JSON.stringify({ ...config, syncedHash: dataFingerprint(after) }));
   } catch {
     // Ohne localStorage oder mit beschädigter Einstellung: Abgleich wie bisher
+  }
+}
+
+/** Gemeinsamen Stand nach einem Abgleich merken. Passt er nicht in den Speicher, wird ohne ihn abgeglichen. */
+export function saveBase(data: AppData | null): void {
+  try {
+    if (data) localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(compactData(data)));
+    else localStorage.removeItem(SYNC_BASE_KEY);
+  } catch {
+    try {
+      localStorage.removeItem(SYNC_BASE_KEY);
+    } catch {
+      // kein localStorage
+    }
+  }
+}
+
+export function hasBase(): boolean {
+  try {
+    return localStorage.getItem(SYNC_BASE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Letzter gemeinsamer Stand, noch in der Datenversion, mit der er gespeichert wurde */
+export function loadBase(): AppData | null {
+  try {
+    const raw = localStorage.getItem(SYNC_BASE_KEY);
+    return raw ? expandData(JSON.parse(raw) as CompactData) : null;
+  } catch {
+    return null;
   }
 }
 

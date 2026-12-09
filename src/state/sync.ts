@@ -1,7 +1,8 @@
 /**
  * Automatischer Abgleich mit dem gemeinsamen Gist: beim Start, wenn die App wieder sichtbar wird, alle zwei Minuten
- * und kurz nach jeder Änderung. Haben beide Geräte seit dem letzten Abgleich etwas geändert, wird nichts
- * überschrieben – der Nutzer entscheidet, welcher Stand gilt.
+ * und kurz nach jeder Änderung. Haben beide Geräte seit dem letzten Abgleich etwas geändert, werden die Änderungen
+ * zusammengeführt (siehe lib/merge.ts); nur wo beide dieselbe Stelle geändert haben, entscheidet der Nutzer.
+ * Ohne gespeicherten gemeinsamen Stand (erster Abgleich nach dem Update) wählt der Nutzer den ganzen Stand.
  */
 import { create } from 'zustand';
 import {
@@ -13,12 +14,16 @@ import {
   decodeSetup,
   encodeSetup,
   expandData,
+  hasBase,
+  loadBase,
   makePayload,
   readGist,
+  saveBase,
   writeGist,
   type SyncPayload,
 } from '../lib/sync';
-import { DATA_VERSION, exportData, normalizeData, useStore } from './store';
+import { describeConflict, mergeData, type Choice, type ConflictText } from '../lib/merge';
+import { DATA_VERSION, exportData, normalizeData, useStore, type AppData } from './store';
 
 const PUSH_DELAY_MS = 2000;
 const POLL_MS = 120_000;
@@ -43,6 +48,11 @@ interface SyncStatus {
   device?: string;
   /** Bei Konflikt: Stand im Gist */
   remote?: { device: string; savedAt: string };
+  /**
+   * Bei Konflikt mit gemeinsamem Stand: nur die Stellen, die beide Geräte unterschiedlich geändert haben (alles
+   * andere wird zusammengeführt). Ohne Angabe muss der ganze Stand gewählt werden.
+   */
+  conflicts?: (ConflictText & { key: string })[];
 }
 
 export function loadConfig(): SyncConfig | null {
@@ -88,19 +98,23 @@ function apply(c: SyncConfig, remote: SyncPayload) {
   } finally {
     applying = false;
   }
-  finish({ ...c, knownRev: remote.rev, syncedHash: dataFingerprint(exportData()) });
+  const data = exportData();
+  finish({ ...c, knownRev: remote.rev, syncedHash: dataFingerprint(data) }, data);
 }
 
 async function push(c: SyncConfig) {
   const data = exportData();
   const payload = makePayload(data, DATA_VERSION, c.device);
   await writeGist(c.token, c.gistId, payload);
-  finish({ ...c, knownRev: payload.rev, syncedHash: dataFingerprint(data) });
+  finish({ ...c, knownRev: payload.rev, syncedHash: dataFingerprint(data) }, data);
 }
 
-function finish(c: SyncConfig) {
+/** Abgleich abschließen; `common` ist der Stand, den jetzt beide Seiten haben. */
+function finish(c: SyncConfig, common?: AppData) {
   const next = { ...c, lastSyncAt: new Date().toISOString() };
   saveConfig(next);
+  if (common) saveBase(common);
+  else if (!hasBase()) saveBase(exportData());
   conflictRemote = null;
   setStatus({ state: 'idle', lastSyncAt: next.lastSyncAt, device: next.device });
 }
@@ -109,6 +123,28 @@ const tooNew = (remote: SyncPayload) =>
   remote.version > DATA_VERSION
     ? 'Das andere Gerät nutzt eine neuere App-Version. Bitte die App neu laden, dann wird abgeglichen.'
     : '';
+
+/** Eigenen Stand und den im Gist mit dem letzten gemeinsamen Stand zusammenführen (null: kein gemeinsamer Stand). */
+function mergeWithBase(remote: SyncPayload) {
+  const base = loadBase();
+  if (!base) return null;
+  const mine = exportData();
+  const theirs = normalizeData(expandData(remote.data));
+  const result = mergeData(normalizeData(base), mine, theirs);
+  const described = result.conflicts.map((x) => ({ key: x.key, ...describeConflict(x, mine, theirs) }));
+  return { ...result, described };
+}
+
+/** Zusammengeführten Stand übernehmen und hochladen. */
+async function applyMerged(c: SyncConfig, remote: SyncPayload, merged: AppData) {
+  applying = true;
+  try {
+    useStore.getState().importData(merged);
+  } finally {
+    applying = false;
+  }
+  await push({ ...c, knownRev: remote.rev });
+}
 
 async function run(): Promise<void> {
   const c = loadConfig();
@@ -124,18 +160,22 @@ async function run(): Promise<void> {
       !tooNew(remote!) &&
       dataFingerprint(normalizeData(expandData(remote!.data))) === localHash
     )
-      return finish({ ...c, knownRev: remote!.rev, syncedHash: localHash });
+      return finish({ ...c, knownRev: remote!.rev, syncedHash: localHash }, exportData());
     if (remote && (action === 'pull' || action === 'conflict') && tooNew(remote))
       return setStatus({ state: 'error', message: tooNew(remote), lastSyncAt: c.lastSyncAt, device: c.device });
     if (action === 'push') await push(c);
     else if (action === 'pull') apply(c, remote!);
     else if (action === 'conflict') {
       conflictRemote = remote;
+      const merge = mergeWithBase(remote!);
+      // Verschiedene Stellen geändert: ohne Nachfrage zusammenführen
+      if (merge && !merge.conflicts.length) return await applyMerged(c, remote!, merge.build());
       setStatus({
         state: 'conflict',
         lastSyncAt: c.lastSyncAt,
         device: c.device,
         remote: { device: remote!.device, savedAt: remote!.savedAt },
+        conflicts: merge?.described,
       });
     } else finish(c);
   } catch (e) {
@@ -183,12 +223,29 @@ export async function resolveConflict(keep: 'mine' | 'theirs'): Promise<void> {
   }
 }
 
+/**
+ * Konflikt beim Zusammenführen auflösen: je Stelle die gewählte Seite übernehmen, alles andere wird
+ * zusammengeführt. Stellen ohne Wahl behalten den Stand dieses Geräts.
+ */
+export async function resolveMerge(choices: Record<string, Choice>): Promise<void> {
+  const c = loadConfig();
+  const remote = conflictRemote;
+  if (!c || !remote) return;
+  try {
+    const merge = mergeWithBase(remote);
+    if (!merge) return;
+    await applyMerged(c, remote, merge.build(choices));
+  } catch (e) {
+    setStatus({ state: 'error', message: e instanceof SyncError ? e.message : 'Abgleich fehlgeschlagen.' });
+  }
+}
+
 /** Neuen gemeinsamen Stand anlegen (erstes Gerät). */
 export async function setupNew(token: string, device: string): Promise<void> {
   const data = exportData();
   const payload = makePayload(data, DATA_VERSION, device);
   const gistId = await createGist(token.trim(), payload);
-  finish({ token: token.trim(), gistId, device, knownRev: payload.rev, syncedHash: dataFingerprint(data) });
+  finish({ token: token.trim(), gistId, device, knownRev: payload.rev, syncedHash: dataFingerprint(data) }, data);
 }
 
 /** Mit vorhandenem Stand verbinden (zweites Gerät); danach fragt die App, welcher Stand gilt. */
@@ -215,6 +272,7 @@ export function renameDevice(device: string) {
 /** Sync auf diesem Gerät beenden (der Gist bleibt bestehen). */
 export function disconnect() {
   saveConfig(null);
+  saveBase(null);
   conflictRemote = null;
   setStatus({ state: 'off' });
 }

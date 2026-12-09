@@ -1,7 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SYNC_FILE, SYNC_KEY, dataFingerprint, makePayload, type SyncPayload } from '../../lib/sync';
+import { SYNC_BASE_KEY, SYNC_FILE, SYNC_KEY, dataFingerprint, makePayload, type SyncPayload } from '../../lib/sync';
 import { DATA_VERSION, exportData, initialData, migrateStored, useStore } from '../store';
-import { connect, disconnect, loadConfig, resolveConflict, setupCode, setupNew, syncNow, useSyncStatus } from '../sync';
+import {
+  connect,
+  disconnect,
+  loadConfig,
+  resolveConflict,
+  resolveMerge,
+  setupCode,
+  setupNew,
+  syncNow,
+  useSyncStatus,
+} from '../sync';
+
+const WEEK = Object.keys(initialData().plans)[0];
 
 /** Ein Gist im Speicher, der die GitHub-API nachahmt. */
 function fakeGist() {
@@ -56,9 +68,55 @@ describe('Sync-Ablauf', () => {
     expect(g.gist.writes).toBe(writes);
   });
 
-  it('fragt bei gleichzeitigen Änderungen und übernimmt die Wahl', async () => {
+  it('führt gleichzeitige Änderungen an verschiedenen Stellen ohne Nachfrage zusammen', async () => {
     const g = fakeGist();
     await setupNew('tok', 'iPhone');
+    useStore.getState().toggleFavorite('mein');
+    useStore.getState().toggleChecked('einkauf|tomate');
+    g.otherDevice((d) => {
+      d.favorites = ['dein'];
+      d.plans[WEEK].days[0].abend = { recipeId: 'haehnchen-chili', cooked: true };
+    });
+    await syncNow();
+    expect(useSyncStatus.getState().state).toBe('idle');
+    const s = useStore.getState();
+    expect(s.favorites).toEqual(['mein', 'dein']);
+    expect(s.checked).toEqual({ 'einkauf|tomate': true });
+    expect(s.plans[WEEK].days[0].abend).toEqual({ recipeId: 'haehnchen-chili', cooked: true });
+    // zusammengeführter Stand liegt im Gist und gilt als gemeinsamer Stand
+    expect(g.remote().data.favorites).toEqual(['mein', 'dein']);
+    const writes = g.gist.writes;
+    await syncNow();
+    expect(g.gist.writes).toBe(writes);
+  });
+
+  it('fragt nur nach Stellen, die beide geändert haben, und übernimmt die Wahl', async () => {
+    const g = fakeGist();
+    await setupNew('tok', 'iPhone');
+    useStore.getState().setEntry(WEEK, 2, 'abend', { recipeId: 'haehnchen-chili' });
+    useStore.getState().toggleFavorite('mein');
+    g.otherDevice((d) => {
+      d.plans[WEEK].days[2].abend = { recipeId: 'puten-wrap-hummus' };
+      d.favorites = ['dein'];
+    });
+    await syncNow();
+    const status = useSyncStatus.getState();
+    expect(status.state).toBe('conflict');
+    expect(status.conflicts).toEqual([
+      expect.objectContaining({ key: `meal:${WEEK}:2:abend`, what: expect.stringContaining('Mittwoch') }),
+    ]);
+
+    await resolveMerge({ [`meal:${WEEK}:2:abend`]: 'theirs' });
+    expect(useSyncStatus.getState().state).toBe('idle');
+    expect(useStore.getState().plans[WEEK].days[2].abend).toEqual({ recipeId: 'puten-wrap-hummus' });
+    expect(useStore.getState().favorites).toEqual(['mein', 'dein']);
+    expect(g.remote().data.plans[WEEK].days[2].abend).toEqual({ recipeId: 'puten-wrap-hummus' });
+  });
+
+  it('fragt ohne gemeinsamen Stand nach dem ganzen Stand und übernimmt die Wahl', async () => {
+    const g = fakeGist();
+    await setupNew('tok', 'iPhone');
+    localStorage.removeItem(SYNC_BASE_KEY);
     useStore.getState().toggleFavorite('mein');
     g.otherDevice((d) => (d.favorites = ['dein']));
     await syncNow();
@@ -71,7 +129,9 @@ describe('Sync-Ablauf', () => {
 
     useStore.getState().toggleFavorite('mein');
     g.otherDevice((d) => (d.favorites = ['anders']));
+    localStorage.removeItem(SYNC_BASE_KEY);
     await syncNow();
+    expect(useSyncStatus.getState().conflicts).toBeUndefined();
     await resolveConflict('mine');
     expect(g.remote().data.favorites).toEqual(['dein', 'mein']);
   });
