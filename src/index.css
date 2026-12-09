@@ -1140,6 +1140,13 @@ tbody th {
   background: var(--paper-deep);
 }
 
+/* Aktionen einer geplanten Mahlzeit: immer in einer Zeile */
+.entry-actions {
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
 .pick-list {
   list-style: none;
   padding: 0;
@@ -1232,9 +1239,6 @@ tbody th {
   letter-spacing: 0.1em;
   color: var(--muted);
 }
-.week-table__date .pill {
-  margin-left: 0.4rem;
-}
 .week-table thead th.is-today {
   box-shadow: inset 0 3px 0 var(--accent);
 }
@@ -1249,6 +1253,8 @@ tbody th {
   border-bottom: 1px dotted var(--rule-strong);
 }
 .week-table tbody td {
+  /* alle Kästchen so hoch wie das höchste (gemessen in WeekTable) */
+  height: var(--meal-row, auto);
   vertical-align: top;
   padding: 0.6rem;
   border-bottom: 1px dotted var(--rule-strong);
@@ -1262,6 +1268,12 @@ tbody th {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+}
+.week-table .meal {
+  min-height: calc(var(--meal-row, 0px) - 1.2rem - 1px);
+}
+.week-table .meal__actions {
+  margin-top: auto;
 }
 .meal--draggable {
   cursor: grab;
@@ -1522,6 +1534,146 @@ tbody th {
   font-size: 0.82rem;
   font-style: italic;
   color: var(--muted);
+}
+
+/* Wochenplan auf dem Handy: die ganze Woche als Raster, Mahlzeiten per Gedrückthalten verschieben */
+.week-grid {
+  margin-bottom: 2rem;
+}
+.week-grid__table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.625rem;
+  line-height: 1.2;
+}
+.week-grid__table thead td {
+  width: 1.9rem;
+  padding: 0;
+}
+.week-grid__table thead > tr > * {
+  border-top: 0;
+  border-bottom: 1.5px solid var(--ink);
+}
+.week-grid__table thead th {
+  padding: 0 0.15rem 0.25rem;
+  text-align: left;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+  font-size: 0.75rem;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.week-grid__table tbody th {
+  padding: 0.3rem 0.2rem 0 0;
+  vertical-align: top;
+  text-align: left;
+  line-height: 1.15;
+  border-bottom: 1px dotted var(--rule-strong);
+}
+.week-grid__day {
+  display: block;
+  font-weight: 600;
+  font-size: 0.75rem;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+}
+.week-grid__date {
+  color: var(--muted);
+  font-variant-numeric: lining-nums;
+}
+.week-grid__table tr.is-today > * {
+  background: rgb(155 61 34 / 6%);
+}
+.week-grid__table tr.is-today th {
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: 0.3rem;
+}
+.week-grid__table tbody td {
+  height: 4.2rem;
+  padding: 0;
+  vertical-align: top;
+  border-bottom: 1px dotted var(--rule-strong);
+  border-left: 1px solid rgb(214 202 180 / 55%);
+}
+.week-grid__meal,
+.week-grid__add {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 4.2rem;
+  margin: 0;
+  padding: 0.3rem 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  /* langes Drücken startet das Ziehen statt Textauswahl oder Kontextmenü */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.week-grid__name {
+  display: block;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.week-grid__marks {
+  margin-right: 0.2rem;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.week-grid .meal--cooked .week-grid__name {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--accent);
+}
+.week-grid__add {
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  color: var(--rule-strong);
+}
+.week-grid__hint {
+  margin-top: 0.5rem;
+}
+.week-grid.is-dragging td.drop-target {
+  outline: 1px dashed var(--accent);
+  outline-offset: -2px;
+}
+.week-grid.is-dragging td.drop-over {
+  outline: 2px solid var(--accent);
+  background: rgb(155 61 34 / 12%);
+}
+.week-grid td.drag-source {
+  opacity: 0.35;
+}
+.drag-ghost {
+  display: none;
+}
+.week-grid.is-dragging .drag-ghost {
+  display: block;
+  position: fixed;
+  z-index: 100;
+  max-width: 9rem;
+  padding: 0.3rem 0.45rem;
+  transform: translate(-50%, calc(-100% - 1.25rem));
+  pointer-events: none;
+  background: var(--card);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+  font-size: 0.7rem;
+  line-height: 1.2;
 }
 
 /* Tab-Leiste (nur Handy und Tablet) */
@@ -2801,6 +2953,16 @@ input[type='date']::-webkit-calendar-picker-indicator {
   }
   .dialog__footer {
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  }
+  .entry-actions {
+    flex: 1;
+    gap: 0.4rem;
+  }
+  .entry-actions > .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 0.35rem;
+    letter-spacing: 0.02em;
   }
 
   /* Menüs (z. B. „Mehr“ im Wochenplan) als Blatt über der Tab-Leiste */

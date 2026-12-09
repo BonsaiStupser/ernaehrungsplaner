@@ -1,6 +1,7 @@
-import { type HTMLAttributes, useMemo, useState } from 'react';
+import { type HTMLAttributes, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MacroLine, NutrientTable } from '../components/NutrientTable';
-import { Dialog, Empty, Fold, PageHeader } from '../components/ui';
+import { Dialog, Empty, Fold, PageHeader, Tabs } from '../components/ui';
+import { useLongPressDrag } from '../components/useLongPressDrag';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDays, formatShort, mondayOf, todayIso, weekLabel } from '../lib/dates';
 import { formatAmount } from '../lib/format';
 import { formatNumber } from '../lib/nutrition';
@@ -16,6 +17,10 @@ interface Target {
   day: number;
   slot: Slot;
 }
+
+/** Auf dem Handy: ein Tag ausführlich oder die ganze Woche als Raster (Wahl bleibt im Browser gespeichert). */
+type PhoneView = 'tag' | 'woche';
+const PHONE_VIEW_KEY = 'ernaehrungsplaner-wochenansicht';
 
 export function WeekView({ weekStart }: { weekStart: string }) {
   const { plan, week, catalog } = useWeekResult(weekStart);
@@ -58,6 +63,13 @@ export function WeekView({ weekStart }: { weekStart: string }) {
   };
 
   const phone = useMediaQuery(PHONE_QUERY);
+  const [phoneView, setPhoneView] = useState<PhoneView>(() =>
+    localStorage.getItem(PHONE_VIEW_KEY) === 'woche' ? 'woche' : 'tag',
+  );
+  const choosePhoneView = (v: PhoneView) => {
+    setPhoneView(v);
+    localStorage.setItem(PHONE_VIEW_KEY, v);
+  };
   const partial = [
     ...new Set(
       week.days
@@ -184,7 +196,28 @@ export function WeekView({ weekStart }: { weekStart: string }) {
         </nav>
       </PageHeader>
 
-      {phone ? (
+      {phone && (
+        <Tabs
+          label="Ansicht"
+          value={phoneView}
+          onChange={choosePhoneView}
+          options={[
+            { value: 'tag', label: 'Tag' },
+            { value: 'woche', label: 'Woche' },
+          ]}
+          fill
+        />
+      )}
+      {phone && phoneView === 'woche' ? (
+        <WeekGrid
+          weekStart={weekStart}
+          today={today}
+          days={plan.days}
+          onPick={handlers.onPick}
+          onEdit={handlers.onEdit}
+          onMove={(from, to) => moveEntry(weekStart, from, to)}
+        />
+      ) : phone ? (
         <WeekDays
           key={weekStart}
           weekStart={weekStart}
@@ -329,8 +362,25 @@ function WeekTable({
   const canDrop = (day: number, slot: Slot) => !!dragging && canMove(days, dragging, [day, slot], byId);
   const todayClass = (i: number) => (addDays(weekStart, i) === today ? 'is-today' : undefined);
 
+  // Alle Kästchen gleich hoch: Zeilen erst natürlich messen, dann auf die höchste setzen.
+  // Nach jedem Rendern und bei Größenänderung (Fenster, Schrift geladen) neu.
+  const tableRef = useRef<HTMLTableElement>(null);
+  useLayoutEffect(() => {
+    const table = tableRef.current;
+    if (!table) return;
+    const fit = () => {
+      table.style.removeProperty('--meal-row');
+      const rows = [...table.tBodies[0].rows].map((r) => r.getBoundingClientRect().height);
+      table.style.setProperty('--meal-row', `${Math.ceil(Math.max(...rows))}px`);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(table);
+    return () => observer.disconnect();
+  });
+
   return (
-    <table className="week-table">
+    <table className="week-table" ref={tableRef}>
       <caption className="visually-hidden">Wochenplan {weekLabel(weekStart)}</caption>
       <thead>
         <tr>
@@ -338,10 +388,7 @@ function WeekTable({
           {days.map((_, i) => (
             <th key={i} scope="col" className={todayClass(i)}>
               <span className="week-table__day">{WEEKDAYS[i]}</span>
-              <span className="week-table__date">
-                {formatShort(addDays(weekStart, i))}
-                {todayClass(i) && <span className="pill">Heute</span>}
-              </span>
+              <span className="week-table__date">{formatShort(addDays(weekStart, i))}</span>
             </th>
           ))}
         </tr>
@@ -437,6 +484,141 @@ function WeekTable({
         ))}
       </tfoot>
     </table>
+  );
+}
+
+/** Kurze Spaltenköpfe fürs Handy-Raster */
+const GRID_SLOT_LABEL: Record<Slot, string> = {
+  fruehstueck: 'Früh',
+  mittag: 'Mittag',
+  abend: 'Abend',
+  snack: 'Snack',
+};
+
+const slotKey = (day: number, slot: Slot) => `${day}|${slot}`;
+const parseKey = (key: string): [number, Slot] => {
+  const [day, slot] = key.split('|');
+  return [Number(day), slot as Slot];
+};
+
+/**
+ * Handy-Ansicht der ganzen Woche: Tage als Zeilen, Mahlzeiten als Spalten, nur die Rezeptnamen.
+ * Gedrückt halten und ziehen verschiebt oder tauscht (Regeln wie am Desktop), Antippen öffnet das Menü der Mahlzeit.
+ */
+function WeekGrid({
+  weekStart,
+  today,
+  days,
+  onPick,
+  onEdit,
+  onMove,
+}: Pick<MealHandlers, 'onPick' | 'onEdit'> & {
+  weekStart: string;
+  today: string;
+  days: Partial<Record<Slot, PlanEntry>>[];
+  onMove: (from: [number, Slot], to: [number, Slot]) => void;
+}) {
+  const byId = useRecipeMap();
+  const canDrop = (from: string, to: string) => canMove(days, parseKey(from), parseKey(to), byId);
+  const { dragging, over, handle, containerRef, ghostRef, onClickCapture } = useLongPressDrag({
+    canDrop,
+    onDrop: (from, to) => onMove(parseKey(from), parseKey(to)),
+  });
+  const draggedEntry = dragging ? days[parseKey(dragging)[0]][parseKey(dragging)[1]] : undefined;
+
+  return (
+    <div
+      ref={containerRef}
+      className={dragging ? 'week-grid is-dragging' : 'week-grid'}
+      onClickCapture={onClickCapture}
+    >
+      <table className="week-grid__table">
+        <caption className="visually-hidden">Wochenplan {weekLabel(weekStart)}</caption>
+        <thead>
+          <tr>
+            <td />
+            {SLOTS.map((slot) => (
+              <th key={slot} scope="col" aria-label={SLOT_LABEL[slot]}>
+                {GRID_SLOT_LABEL[slot]}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((day, i) => {
+            const date = addDays(weekStart, i);
+            return (
+              <tr key={i} className={date === today ? 'is-today' : undefined}>
+                <th scope="row" aria-label={`${WEEKDAYS[i]}, ${formatShort(date)}`}>
+                  <span className="week-grid__day">{WEEKDAYS_SHORT[i]}</span>
+                  <span className="week-grid__date">{Number(date.slice(8))}.</span>
+                </th>
+                {SLOTS.map((slot) => {
+                  const key = slotKey(i, slot);
+                  const entry = day[slot];
+                  const what = `${WEEKDAYS[i]} ${SLOT_LABEL[slot]}`;
+                  const movable = !!entry && !entry.locked && !entry.cooked;
+                  return (
+                    <td
+                      key={slot}
+                      data-drop={key}
+                      className={
+                        [
+                          entry?.cooked && 'meal--cooked',
+                          dragging === key && 'drag-source',
+                          dragging && dragging !== key && canDrop(dragging, key) && 'drop-target',
+                          over === key && 'drop-over',
+                        ]
+                          .filter(Boolean)
+                          .join(' ') || undefined
+                      }
+                    >
+                      {entry ? (
+                        <button
+                          type="button"
+                          className="week-grid__meal"
+                          onClick={() => onEdit(i, slot)}
+                          aria-label={`${what}: ${byId.get(entry.recipeId)?.name ?? 'Unbekanntes Rezept'}${entry.cooked ? ', gekocht' : ''}${entry.locked ? ', gesperrt' : ''}${entry.swaps?.length ? ', Zutaten getauscht' : ''}${entry.amounts ? ', Mengen angepasst' : ''}`}
+                          {...(movable ? handle(key) : {})}
+                        >
+                          <span className="week-grid__name">
+                            {(entry.cooked || entry.locked || !!entry.swaps?.length || !!entry.amounts) && (
+                              <span className="week-grid__marks" aria-hidden="true">
+                                {entry.cooked && '✓'}
+                                {entry.locked && '🔒'}
+                                {!!entry.swaps?.length && '⇄'}
+                                {entry.amounts && '±'}
+                              </span>
+                            )}
+                            {byId.get(entry.recipeId)?.name ?? 'Unbekanntes Rezept'}
+                          </span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="week-grid__add"
+                          onClick={() => onPick(i, slot)}
+                          aria-label={`${what} wählen`}
+                        >
+                          +
+                        </button>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="muted small week-grid__hint">
+        Gedrückt halten und ziehen verschiebt eine Mahlzeit oder tauscht sie. Antippen: entfernen, anderes Rezept wählen
+        oder Rezept öffnen. ✓ gekocht, 🔒 gesperrt, ⇄ Zutaten getauscht, ± Mengen angepasst.
+      </p>
+      <div ref={ghostRef} className="drag-ghost" aria-hidden="true">
+        {draggedEntry && byId.get(draggedEntry.recipeId)?.name}
+      </div>
+    </div>
   );
 }
 
@@ -805,7 +987,7 @@ function EntryDialog({
       title={recipe?.name ?? 'Mahlzeit'}
       onClose={onClose}
       footer={
-        <>
+        <div className="entry-actions">
           <button
             type="button"
             className="btn btn--danger"
@@ -823,9 +1005,9 @@ function EntryDialog({
             className="btn btn--primary"
             href={`${href('rezepte', entry.recipeId)}?woche=${weekStart}&tag=${target.day}&slot=${target.slot}`}
           >
-            Rezept &amp; Zutaten tauschen
+            Rezept öffnen
           </a>
-        </>
+        </div>
       }
     >
       <p className="muted">
