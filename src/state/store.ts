@@ -8,10 +8,12 @@ import { applyPackChanges, packAdjustments } from '../lib/packs';
 import {
   BULGUR_RECIPES,
   NORMAL_SALT,
+  NO_TURKEY_MINCE,
   SMALLER_MEAT,
   bulgurToCouscous,
   removeLight,
   removeSaltSaving,
+  turkeyMinceToChicken,
 } from './recipeFixes';
 import { DEFAULT_FILL_SLOTS, emptyWeek } from '../lib/planner';
 import type { Ingredient, PantryItem, Person, PlanEntry, Recipe, ShoppingSettings, Slot, WeekPlan } from '../types';
@@ -26,14 +28,16 @@ export const STORAGE_KEY = 'ernaehrungsplaner';
  * 6: keine Light-Produkte mehr (Frischkäse, Mozzarella, Kokosmilch, Joghurt in normaler Variante)
  * 7: vereinfacht – ohne Märkte (Packungen mit günstigstem Richtpreis), Meal Prep, Teller-Gewicht und Gewichtsverlauf
  * 8: Pute und Hähnchen in 400-g-Packungen, 400 g statt 800 g bzw. 600 g in den Rezepten
+ * 9: kein Putenhack mehr, das Chili gibt es mit Hähnchen
  */
-export const DATA_VERSION = 8;
+export const DATA_VERSION = 9;
 
 /** Umbenannte Basisrezepte: alte ID → neue ID */
 const RENAMED_RECIPES: Record<string, string> = {
   'lamm-koefte-couscous': 'rinder-koefte-couscous',
   ...BULGUR_RECIPES,
   'huevos-rancheros-light': 'huevos-rancheros',
+  'putenhack-chili': 'haehnchen-chili',
 };
 
 /**
@@ -52,6 +56,7 @@ export function upgrade<T extends Partial<AppData>>(data: T): T {
   if (from < 6) out = withoutLight(out);
   if (from < 7) out = simplifyV7(out);
   if (from < 8) out = smallerMeatV8(out);
+  if (from < 9) out = withoutTurkeyMince(out);
   out.version = DATA_VERSION;
   return out;
 }
@@ -425,6 +430,72 @@ function smallerMeatV8<T extends Partial<AppData>>(data: T): T {
         });
         return [r.id, { ...r, ingredients }];
       }),
+    );
+  return out;
+}
+
+/**
+ * Version 9: Putenhack gibt es nicht mehr. Unveränderte Basiszutaten und -rezepte kommen aus den neuen Startdaten
+ * (Hähnchen-Chili statt Putenhack-Chili, umbenannt in {@link RENAMED_RECIPES}). In geänderten und eigenen Rezepten,
+ * im Vorrat, bei festen Extras und im Plan (Austausch, angepasste Mengen) wird Putenhack zu Hähnchenbrust.
+ * Hat jemand die Zutat Putenhack selbst geändert, bleibt sie als eigene Zutat und alles verweist weiter darauf.
+ */
+function withoutTurkeyMince<T extends Partial<AppData>>(data: T): T {
+  const { from, to } = NO_TURKEY_MINCE;
+  const own = data.ingredients?.[from];
+  if (own && (own.custom || own.modified))
+    return { ...data, ingredients: { ...data.ingredients, [from]: { ...own, custom: true, modified: false } } };
+
+  const out = { ...data };
+  const swap = (id: string) => (id === from ? to : id);
+  if (data.ingredients) {
+    const ingredients = seedIngredientMap();
+    for (const i of Object.values(data.ingredients)) if (i.custom || i.modified) ingredients[i.id] = i;
+    out.ingredients = ingredients;
+  }
+  if (data.recipes)
+    out.recipes = Object.fromEntries(
+      Object.values(data.recipes).map((r) => {
+        const fresh = r.origin === 'basis' && !r.modified && seedRecipe(r.id);
+        if (fresh) return [r.id, fresh];
+        if (!r.ingredients.some((i) => i.ingredientId === from)) return [r.id, r];
+        const recipe: Recipe = {
+          ...r,
+          name: turkeyMinceToChicken(r.name),
+          steps: r.steps.map(turkeyMinceToChicken),
+          ingredients: r.ingredients.map((i) => ({ ...i, ingredientId: swap(i.ingredientId) })),
+        };
+        if (r.description) recipe.description = turkeyMinceToChicken(r.description);
+        if (r.tips) recipe.tips = turkeyMinceToChicken(r.tips);
+        return [r.id, recipe];
+      }),
+    );
+  if (data.pantry) out.pantry = data.pantry.map((p) => ({ ...p, ingredientId: swap(p.ingredientId) }));
+  if (data.staplesMissing) out.staplesMissing = data.staplesMissing.map(swap);
+  if (data.persons)
+    out.persons = data.persons.map((p) => ({
+      ...p,
+      extras: p.extras.map((x) => ({ ...x, ingredientId: swap(x.ingredientId) })),
+    }));
+  if (data.plans)
+    out.plans = Object.fromEntries(
+      Object.entries(data.plans).map(([week, plan]) => [
+        week,
+        {
+          ...plan,
+          days: plan.days.map((day) =>
+            Object.fromEntries(
+              Object.entries(day).map(([slot, entry]) => {
+                if (!entry) return [slot, entry];
+                const e: PlanEntry = { ...entry };
+                if (e.swaps) e.swaps = e.swaps.map((x) => ({ from: swap(x.from), to: swap(x.to) }));
+                if (e.amounts) e.amounts = Object.fromEntries(Object.entries(e.amounts).map(([k, v]) => [swap(k), v]));
+                return [slot, e];
+              }),
+            ),
+          ),
+        },
+      ]),
     );
   return out;
 }

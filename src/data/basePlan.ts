@@ -11,7 +11,7 @@ const WEEKS: [string, string, string, string][][] = [
     ],
     ['ruehrei-spinat-tomate', 'rinderhack-linsen-bolognese', 'tofu-erdnuss-curry', 'huettenkaese-gurke-radieschen'],
     ['overnight-oats-himbeer-chia', 'puten-wrap-hummus', 'kabeljau-tomatensauce-oliven-couscous', 'edamame-chili'],
-    ['protein-pancakes-beeren', 'putenhack-chili', 'rinder-koefte-couscous', 'skyr-kiwi'],
+    ['protein-pancakes-beeren', 'haehnchen-chili', 'rinder-koefte-couscous', 'skyr-kiwi'],
     [
       'brot-huettenkaese-raeucherlachs',
       'quinoa-bowl-garnelen-avocado',

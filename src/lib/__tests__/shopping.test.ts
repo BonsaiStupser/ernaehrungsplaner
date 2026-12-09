@@ -36,10 +36,10 @@ describe('Einkaufsliste', () => {
   });
 
   it('weist auf Mahlzeiten vor dem Haupteinkauf hin', () => {
-    const p = weekWith([{ mittag: { recipeId: 'putenhack-chili' }, abend: { recipeId: 'putenhack-chili' } }]);
+    const p = weekWith([{ mittag: { recipeId: 'haehnchen-chili' }, abend: { recipeId: 'haehnchen-chili' } }]);
     const w = computeWeek(p, persons, catalog);
     const res = buildShopping(p, w, catalog, [], [], { ...shopping, mainTripDay: 0, mainTripTime: 'vor-abend' });
-    const hack = res.trips[0].lines.find((l) => l.ingredient.id === 'putenhack')!;
+    const hack = res.trips[0].lines.find((l) => l.ingredient.id === 'haehnchenbrust')!;
     expect(hack.hints.some((h) => h.includes('Mo Mittag'))).toBe(true);
     expect(hack.hints.some((h) => h.includes('Mo Abend'))).toBe(false);
     expect(res.trips[0].time).toBe('vor-abend');

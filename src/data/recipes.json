@@ -2185,11 +2185,11 @@
     "origin": "basis"
   },
   {
-    "id": "putenhack-chili",
-    "name": "Chili mit Putenhack, Kidneybohnen, Mais und Joghurt-Topping",
+    "id": "haehnchen-chili",
+    "name": "Chili mit Hähnchen, Kidneybohnen, Mais und Joghurt-Topping",
     "mealType": "hauptgericht",
     "category": "gefluegel",
-    "prepMinutes": 15,
+    "prepMinutes": 20,
     "cookMinutes": 30,
     "difficulty": 1,
     "tags": [
@@ -2197,7 +2197,7 @@
     ],
     "ingredients": [
       {
-        "ingredientId": "putenhack",
+        "ingredientId": "haehnchenbrust",
         "amount": 400,
         "role": "protein"
       },
@@ -2278,8 +2278,8 @@
       }
     ],
     "steps": [
-      "Reis nach Packungsangabe garen. Zwiebel, Knoblauch und Paprika würfeln. Bohnen und Mais abspülen.",
-      "Öl in einem Topf erhitzen, Putenhack krümelig anbraten (5 Minuten). Zwiebel und Paprika 4 Minuten mitbraten.",
+      "Reis nach Packungsangabe garen. Hähnchenbrust in 1 cm große Würfel schneiden. Zwiebel, Knoblauch und Paprika würfeln. Bohnen und Mais abspülen.",
+      "Öl in einem Topf erhitzen, Hähnchenwürfel rundum anbraten (5 Minuten). Zwiebel und Paprika 4 Minuten mitbraten.",
       "Knoblauch, Kreuzkümmel, Paprikapulver, Chili und Kakao zugeben und 1 Minute mitrösten.",
       "Tomaten, Bohnen, Mais und 100 ml Wasser zugeben, salzen und offen 20 Minuten köcheln lassen, bis das Chili sämig ist.",
       "Mit Reis, einem Klecks Joghurt und Koriander servieren."

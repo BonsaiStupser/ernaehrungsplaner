@@ -17,7 +17,7 @@ describe('Ältere Daten', () => {
       },
     });
     expect(old.shopping!.mainTripDay).toBe(-2);
-    expect(old.favorites).toEqual(['rinder-koefte-couscous', 'putenhack-chili']);
+    expect(old.favorites).toEqual(['rinder-koefte-couscous', 'haehnchen-chili']);
     expect(old.plans!['2026-12-07'].days[0].abend).toEqual({ recipeId: 'rinder-koefte-couscous', locked: true });
     expect(upgrade({ shopping: { ...DEFAULT_SHOPPING, mainTripDay: 1 } }).shopping!.mainTripDay).toBe(1);
   });
@@ -275,6 +275,61 @@ describe('Ältere Daten', () => {
     ]);
     expect(meat(out.recipes!['mein-anderer'])).toEqual([['putenbrust', 500]]);
     expect(out.plans!['2026-12-07'].days[0].abend!.amounts).toEqual({ putenbrust: 700 });
+  });
+
+  it('Version 9: Hähnchen statt Putenhack', () => {
+    const seedIng = (id: string) => SEED_INGREDIENTS.find((i) => i.id === id)!;
+    const chili = SEED_RECIPES.find((r) => r.id === 'haehnchen-chili')!;
+    const putenhack: Ingredient = { ...seedIng('haehnchenbrust'), id: 'putenhack', name: 'Putenhackfleisch' };
+    const oldChili: Recipe = {
+      ...chili,
+      id: 'putenhack-chili',
+      name: 'Chili mit Putenhack, Kidneybohnen, Mais und Joghurt-Topping',
+      steps: ['Öl in einem Topf erhitzen, Putenhack krümelig anbraten (5 Minuten).'],
+      ingredients: chili.ingredients.map((i) =>
+        i.ingredientId === 'haehnchenbrust' ? { ...i, ingredientId: 'putenhack' } : i,
+      ),
+    };
+    const old: Parameters<typeof upgrade>[0] = {
+      version: 8,
+      ingredients: { putenhack },
+      recipes: {
+        'putenhack-chili': oldChili,
+        'mein-chili': { ...oldChili, id: 'mein-chili', origin: 'eigen' },
+      },
+      pantry: [{ ingredientId: 'putenhack', amount: 200 }],
+      favorites: ['putenhack-chili'],
+      plans: {
+        '2026-12-07': {
+          weekStart: '2026-12-07',
+          days: [
+            {
+              mittag: { recipeId: 'putenhack-chili', amounts: { putenhack: 500 } },
+              abend: { recipeId: 'mein-chili', swaps: [{ from: 'putenhack', to: 'tofu' }] },
+            },
+          ],
+        },
+      },
+    };
+    const out = upgrade(old);
+    expect(out.ingredients!.putenhack).toBeUndefined();
+    expect(out.recipes!['putenhack-chili']).toBeUndefined();
+    expect(out.recipes!['haehnchen-chili']).toEqual(chili);
+    const mine = out.recipes!['mein-chili'];
+    expect(mine.name).toBe('Chili mit Hähnchen, Kidneybohnen, Mais und Joghurt-Topping');
+    expect(mine.steps).toEqual(['Öl in einem Topf erhitzen, Hähnchenwürfel rundum anbraten (5 Minuten).']);
+    expect(mine.ingredients.some((i) => i.ingredientId === 'putenhack')).toBe(false);
+    expect(out.pantry).toEqual([{ ingredientId: 'haehnchenbrust', amount: 200 }]);
+    expect(out.favorites).toEqual(['haehnchen-chili']);
+    expect(out.plans!['2026-12-07'].days[0]).toEqual({
+      mittag: { recipeId: 'haehnchen-chili', amounts: { haehnchenbrust: 500 } },
+      abend: { recipeId: 'mein-chili', swaps: [{ from: 'haehnchenbrust', to: 'tofu' }] },
+    });
+
+    // selbst geänderter Putenhack bleibt als eigene Zutat
+    const kept = upgrade({ ...old, ingredients: { putenhack: { ...putenhack, modified: true } } });
+    expect(kept.ingredients!.putenhack).toMatchObject({ custom: true, modified: false });
+    expect(kept.recipes!['mein-chili'].ingredients.some((i) => i.ingredientId === 'putenhack')).toBe(true);
   });
 
   it('lässt Daten in der aktuellen Version unverändert', () => {

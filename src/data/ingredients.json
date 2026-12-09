@@ -98,55 +98,6 @@
   ]
  },
  {
-  "id": "putenhack",
-  "name": "Putenhackfleisch",
-  "group": "gefluegel",
-  "shop": "Fleisch & Fisch",
-  "shelfDays": 1,
-  "staple": false,
-  "nutrients": {
-   "kcal": 150.0,
-   "protein": 18.73,
-   "fat": 8.34,
-   "carbs": 0,
-   "fiber": 0,
-   "sugar": 0,
-   "satFat": 2.17,
-   "sodium": 69.0,
-   "potassium": 213.0,
-   "calcium": 21.0,
-   "magnesium": 21.0,
-   "phosphorus": 193.0,
-   "iron": 1.17,
-   "zinc": 2.53,
-   "copper": 0.107,
-   "manganese": 0.008,
-   "selenium": 19.0,
-   "vitA": 22.0,
-   "vitD": 0.4,
-   "vitE": 0.11,
-   "vitK": 0,
-   "vitC": 0,
-   "thiamin": 0.067,
-   "riboflavin": 0.185,
-   "niacin": 5.42,
-   "pantothenic": 1.0,
-   "vitB6": 0.35,
-   "folate": 7.0,
-   "vitB12": 1.2,
-   "ala": 0.121,
-   "epaDha": 13.0,
-   "iodine": 1.0
-  },
-  "source": "USDA SR Legacy 172850: Turkey, ground, 93% lean, 7% fat, raw",
-  "packs": [
-   {
-    "amount": 400.0,
-    "price": 3.99
-   }
-  ]
- },
- {
   "id": "putenaufschnitt",
   "name": "Putenbrust-Aufschnitt",
   "group": "gefluegel",

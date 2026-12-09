@@ -59,7 +59,7 @@ export const NORMAL_SALT: Record<string, Record<string, [number, number]>> = {
   'rinderhack-linsen-bolognese': { jodsalz: [1.8, 3] },
   'puten-wrap-hummus': { jodsalz: [1.2, 2] },
   'kabeljau-tomatensauce-oliven-couscous': { gemuesebruehe: [2, 3], jodsalz: [1, 1.5] },
-  'putenhack-chili': { jodsalz: [1.4, 2.5] },
+  'haehnchen-chili': { jodsalz: [1.4, 2.5] },
   'rinder-koefte-couscous': { jodsalz: [1.6, 2.5] },
   'rindersteak-ofengemuese-kartoffeln': { jodsalz: [1.8, 3] },
   'haehnchen-caesar-salat': { jodsalz: [1.2, 2] },
@@ -110,3 +110,12 @@ export const SMALLER_MEAT: Record<string, [number, number]> = {
   putenbrust: [800, 400],
   haehnchenbrust: [600, 400],
 };
+
+/** Putenhack gibt es nicht mehr (Version 9): Das Chili wird mit Hähnchenbrust in kleinen Würfeln gekocht. */
+export const NO_TURKEY_MINCE = { from: 'putenhack', to: 'haehnchenbrust' } as const;
+
+export function turkeyMinceToChicken(text: string): string {
+  return text
+    .replace(/Putenhack krümelig anbraten/g, 'Hähnchenwürfel rundum anbraten')
+    .replace(/Putenhackfleisch|Putenhack/g, 'Hähnchen');
+}

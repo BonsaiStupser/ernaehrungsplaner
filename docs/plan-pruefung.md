@@ -20,11 +20,11 @@ Stand: Dezember 2026. Die Werte stammen aus `npm run analyze`. Grundlage sind di
 
 | Nährstoff       | Person 1     | Ziel    | Person 2     | Ziel    |
 | --------------- | ------------ | ------- | ------------ | ------- |
-| Energie         | 2.284 kcal   | 2.630   | 2.284 kcal   | 1.990   |
+| Energie         | 2.282 kcal   | 2.630   | 2.282 kcal   | 1.990   |
 | Protein         | 174 g        | ≥ 80    | 174 g        | ≥ 63    |
 | Ballaststoffe   | 41 g         | 30      | 41 g         | 30      |
-| Natrium         | **3.064 mg** | ≤ 2.000 | **3.064 mg** | ≤ 2.000 |
-| Calcium         | 1.250 mg     | 1.000   | 1.250 mg     | 1.000   |
+| Natrium         | **3.063 mg** | ≤ 2.000 | **3.063 mg** | ≤ 2.000 |
+| Calcium         | 1.248 mg     | 1.000   | 1.248 mg     | 1.000   |
 | Eisen           | 20,7 mg      | 11      | 20,7 mg      | 16      |
 | Jod (Schätzung) | 209 µg       | 150     | 209 µg       | 150     |
 | Vitamin D       | **8,3 µg**   | 20      | **8,3 µg**   | 20      |
