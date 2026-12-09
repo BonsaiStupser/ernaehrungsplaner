@@ -308,15 +308,15 @@ function SyncCard({ onMessage }: { onMessage: (m: Message) => void }) {
       {sync.state === 'conflict' && sync.remote && (
         <div className="callout callout--warn">
           <p>
-            Welcher Stand soll gelten? Der andere wird überschrieben. Stand von „{sync.remote.device}“:{' '}
-            {when(sync.remote.savedAt)}.
+            Welcher Stand soll gelten? Der andere ist von „{sync.remote.device}“ ({when(sync.remote.savedAt)}). Der
+            nicht gewählte wird überschrieben.
           </p>
-          <div className="btn-row">
+          <div className="btn-row btn-row--stack">
             <button type="button" className="btn btn--primary" onClick={() => void resolveConflict('theirs')}>
-              {sync.remote.device} übernehmen
+              Anderen übernehmen
             </button>
             <button type="button" className="btn" onClick={() => void resolveConflict('mine')}>
-              Diesen behalten
+              Meinen behalten
             </button>
           </div>
         </div>

@@ -18,10 +18,6 @@ import { useStore } from '../state/store';
 import type { PantryItem, TripTime } from '../types';
 
 const TRIP_TITLE = { haupt: 'Haupteinkauf', frisch: 'Frischeinkauf' };
-const TRIP_TEXT = {
-  haupt: 'Alles Haltbare für die Woche plus Frisches für die ersten Tage.',
-  frisch: 'Salat, Kräuter, Fisch & Co. für die zweite Wochenhälfte – damit nichts welkt oder verdirbt.',
-};
 
 function dayName(offset: number): string {
   return offset < 0 ? `${WEEKDAYS[offset + 7]} davor` : WEEKDAYS[offset];
@@ -209,7 +205,6 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
                     <h2 id={`trip-${trip.trip}`}>{TRIP_TITLE[trip.trip]}</h2>
                     <p className="muted small">
                       {formatLong(trip.date)}, {TRIP_TIME_LABEL[trip.time]}
-                      <span className="no-print"> · {TRIP_TEXT[trip.trip]}</span>
                     </p>
                   </div>
                   <p className="trip__total">{formatEuro(trip.total.cost)}</p>
@@ -314,6 +309,12 @@ function ShopItem({
               {' '}
               · {pack.count}× {formatAmount(pack.packAmount)}
               <span className="shop-item__price"> · {formatEuro(pack.cost)}</span>
+              {line.leftover !== undefined && (
+                <span className="shop-item__rest" title="Packungsrest – im Planer nach Rezepten damit suchen">
+                  {' '}
+                  · Rest {formatAmount(line.leftover)}
+                </span>
+              )}
             </span>
           )}
         </span>

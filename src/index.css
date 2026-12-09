@@ -908,6 +908,12 @@ legend {
   border-left: 3px solid var(--accent);
   font-style: italic;
 }
+.callout .btn {
+  font-style: normal;
+}
+.callout .btn-row {
+  margin-top: 0.5rem;
+}
 .callout strong {
   font-style: normal;
   font-variant-caps: all-small-caps;
@@ -991,32 +997,6 @@ tbody th {
 .data-table tbody tr:hover {
   background: var(--paper-deep);
 }
-.edit-table td {
-  min-width: 7rem;
-}
-/* Rezepteditor: Zutat breit, Menge/Rolle fest, Hinweis füllt den Rest */
-.ingredient-table {
-  table-layout: fixed;
-  width: 100%;
-}
-.ingredient-table td {
-  min-width: 0;
-}
-.ingredient-table th:nth-child(1) {
-  width: 30%;
-}
-.ingredient-table th:nth-child(2) {
-  width: 6.5rem;
-}
-.ingredient-table th:nth-child(3) {
-  width: 9rem;
-}
-.ingredient-table th:nth-child(4) {
-  width: 3.75rem;
-}
-.ingredient-table td.center {
-  text-align: center;
-}
 .edit-table__pack {
   display: block;
   margin-top: 0.15rem;
@@ -1024,8 +1004,65 @@ tbody th {
   font-style: italic;
   color: var(--warn);
 }
-.ingredient-table th:last-child {
-  width: 2.75rem;
+/* Rezepteditor: jede Zutat als kleiner Block – oben Zutat und Entfernen, darunter Menge, Rolle, Aufbrauchen, Hinweis */
+.ingredient-table thead {
+  display: none;
+}
+.ingredient-table,
+.ingredient-table tbody {
+  display: block;
+}
+.ingredient-table tr {
+  display: grid;
+  grid-template-columns: 6.5rem 8.5rem auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'ing ing ing ing remove'
+    'amount role useup note note';
+  gap: 0.35rem 0.5rem;
+  align-items: start;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.ingredient-table tbody:first-child tr:first-child {
+  border-top: 1.5px solid var(--ink);
+}
+.ingredient-table td,
+.ingredient-table > :last-child > tr:last-child > * {
+  display: block;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.ingredient-table td:nth-child(1) {
+  grid-area: ing;
+}
+.ingredient-table td:nth-child(2) {
+  grid-area: amount;
+}
+.ingredient-table td:nth-child(3) {
+  grid-area: role;
+}
+.ingredient-table td:nth-child(4) {
+  grid-area: useup;
+  align-self: center;
+}
+.ingredient-table td:nth-child(5) {
+  grid-area: note;
+}
+.ingredient-table td:nth-child(6) {
+  grid-area: remove;
+}
+.ingredient-table td:nth-child(5) input {
+  min-height: 2rem;
+  font-size: 0.9rem;
+}
+.edit-table__useup {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  cursor: pointer;
 }
 .group-row th {
   padding-top: 0.8rem;
@@ -1332,12 +1369,6 @@ tbody th {
 }
 .week-nutrients__all[open] > summary {
   margin-bottom: 0.5rem;
-}
-.week-notes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1.75rem;
-  align-items: start;
 }
 
 .meal__plates {
@@ -1679,6 +1710,13 @@ tbody th {
 .plan-amount .number-input {
   width: 7rem;
 }
+.ingredients-table__swap {
+  white-space: nowrap;
+}
+.ingredients-table__swap .show-phone {
+  font-size: 1.15rem;
+  font-weight: 400;
+}
 .ingredients-table__pack {
   display: block;
   white-space: nowrap;
@@ -1727,7 +1765,9 @@ tbody th {
   text-decoration-color: var(--rule-strong);
 }
 .step-editor {
-  padding-left: 1.4rem;
+  padding-left: 0;
+  list-style: none;
+  counter-reset: step;
 }
 .step-editor li {
   display: flex;
@@ -1735,10 +1775,21 @@ tbody th {
   margin-bottom: 0.5rem;
   align-items: flex-start;
 }
-.step-editor li::marker {
+/* Nummer als Zähler: Listenpunkte gibt es bei display: flex nicht */
+.step-editor li::before {
+  counter-increment: step;
+  content: counter(step);
+  flex: none;
+  width: 1.2rem;
+  padding-top: 0.35rem;
   font-family: var(--display);
   font-style: italic;
+  font-size: 1.2rem;
   color: var(--accent);
+}
+.step-editor textarea {
+  field-sizing: content;
+  min-height: 3.2rem;
 }
 .step-editor__actions {
   display: flex;
@@ -1855,6 +1906,10 @@ tbody th {
 .shop-item__details[open] {
   grid-column: 1 / -1;
 }
+.shop-item__rest {
+  color: var(--warn);
+  white-space: nowrap;
+}
 .shop-item__hint {
   grid-column: 1 / -1;
   margin: 0.15rem 0 0 1.65rem;
@@ -1969,8 +2024,8 @@ tr.status-high th {
   align-items: center;
   gap: 0.5rem;
 }
-.titled__row > :is(h1, h2, h3) {
-  margin-bottom: 0;
+.titled .titled__row > :is(h1, h2, h3) {
+  margin: 0;
 }
 .titled__aside {
   margin-left: auto;
@@ -2085,6 +2140,9 @@ h3.fold__title {
 .fold-list > .fold:first-child {
   border-top: 0;
 }
+.fold-list__title {
+  margin: 0.5rem 0 0.4rem;
+}
 
 .btn-row {
   display: grid;
@@ -2101,6 +2159,9 @@ h3.fold__title {
   width: 100%;
 }
 /* Textknöpfe teilen sich den Platz, Symbolknöpfe bleiben schmal */
+.btn-row--stack {
+  grid-auto-flow: row;
+}
 .btn-row--split {
   display: flex;
 }
@@ -2194,6 +2255,10 @@ input[type='date']::-webkit-calendar-picker-indicator {
   display: flex;
   gap: 0.5rem;
 }
+/* Knöpfe so hoch wie die Felder daneben */
+.pantry-form__actions .btn {
+  min-height: 2.45rem;
+}
 .pantry-search {
   margin-bottom: 0.5rem;
 }
@@ -2216,6 +2281,8 @@ input[type='date']::-webkit-calendar-picker-indicator {
   grid-area: name;
   min-width: 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .pantry-item__amount {
   grid-area: amount;
@@ -2625,6 +2692,12 @@ input[type='date']::-webkit-calendar-picker-indicator {
   .food-table td[data-label]::after {
     content: ' g';
   }
+  .food-table tr {
+    column-gap: 0.55rem;
+  }
+  .food-table .food-table__group {
+    display: none;
+  }
 
   /* Personen und Formulare: Bezeichnung links, Feld rechts */
   .form-rows .field {
@@ -2654,15 +2727,28 @@ input[type='date']::-webkit-calendar-picker-indicator {
   .pack-list__row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
   }
+
+  /* Rezepteditor: Zutat über die ganze Breite, darunter Menge, Rolle, Aufbrauchen, dann Hinweis */
+  .ingredient-table tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'ing ing remove'
+      'amount role useup'
+      'note note note';
+  }
   .lead {
     font-size: 1.05rem;
     margin-bottom: 1.25rem;
   }
 
+  /* Karten untereinander: Abstand nur einmal (Raster), nicht doppelt mit dem Kartenrand */
+  .two-col > .card,
+  .two-col > section {
+    margin-bottom: 0;
+  }
   /* Mehrspaltige Layouts untereinander */
   .two-col,
   .editor-layout,
-  .week-notes,
   .recipe__layout,
   .trips {
     grid-template-columns: minmax(0, 1fr);
@@ -2811,6 +2897,7 @@ input[type='date']::-webkit-calendar-picker-indicator {
   .shop-item__details,
   .shop-item__hint,
   .shop-item__price,
+  .shop-item__rest,
   .shop-item--covered,
   .week-nav a {
     display: none !important;

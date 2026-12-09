@@ -30,6 +30,8 @@ export interface ShoppingLine {
   uses: Use[];
   packs: PackChoice[];
   hints: string[];
+  /** nennenswerter Packungsrest (g) bei Zutaten, die nicht lange halten */
+  leftover?: number;
 }
 
 export interface TripList {
@@ -208,7 +210,7 @@ export function buildShopping(
     }
     const choice = chosenPack(line);
     if (choice && choice.leftover > choice.packAmount * 0.4 && ing.shelfDays < 30) {
-      line.hints.push(`Rest von ca. ${Math.round(choice.leftover)} g – im Planer nach Rezepten damit suchen.`);
+      line.leftover = Math.round(choice.leftover);
     }
   }
 

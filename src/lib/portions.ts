@@ -84,11 +84,15 @@ export function personShares(persons: Person[], date: string, catalog: Catalog) 
  * kcal pro Teller als kurzer Text: bei gleicher Aufteilung eine Zahl („730 kcal“), sonst je Person
  * („Anna 800 · Ben 660 kcal“). `wholeKcal` gilt für das ganze Gericht.
  */
+/** Bekommen alle gleich viel? */
+export function sameShares(plates: { share: number }[]): boolean {
+  return plates.every((p) => Math.abs(p.share - plates[0].share) < 0.005);
+}
+
 export function plateKcalText(wholeKcal: number, plates: { name: string; share: number }[]): string {
   const fmt = (x: number) => formatNumber(x);
   if (!plates.length) return `${fmt(wholeKcal)} kcal`;
-  const equal = plates.every((p) => Math.abs(p.share - plates[0].share) < 0.005);
-  if (equal) return `${fmt(wholeKcal * plates[0].share)} kcal`;
+  if (sameShares(plates)) return `${fmt(wholeKcal * plates[0].share)} kcal`;
   return `${plates.map((p) => `${p.name}: ${fmt(wholeKcal * p.share)}`).join(' · ')} kcal`;
 }
 

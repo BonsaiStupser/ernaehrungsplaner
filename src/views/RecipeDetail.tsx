@@ -4,7 +4,7 @@ import { Dialog, Empty, NumberInput } from '../components/ui';
 import { formatAmount } from '../lib/format';
 import { WEEKDAYS, addDays, mondayOf, todayIso } from '../lib/dates';
 import { mustUseUp, noticeableLeftover, packFit } from '../lib/packs';
-import { SLOT_LABEL, computeDay, plateKcalText, portionNutrients } from '../lib/portions';
+import { SLOT_LABEL, computeDay, plateKcalText, portionNutrients, sameShares } from '../lib/portions';
 import { applyEntry, convertAmount, swapOptions } from '../lib/swap';
 import { href, navigate } from '../router';
 import { useCatalog, useWeekPlan } from '../state/hooks';
@@ -285,10 +285,15 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
                             {!ing?.staple && (
                               <button
                                 type="button"
-                                className="btn btn--small btn--ghost"
+                                className="btn btn--small btn--ghost ingredients-table__swap"
+                                aria-label={`${ing?.name ?? ri.ingredientId} tauschen`}
+                                title="Tauschen"
                                 onClick={() => setSwapIndex(i)}
                               >
-                                Tauschen
+                                <span className="hide-phone">Tauschen</span>
+                                <span className="show-phone" aria-hidden="true">
+                                  ⇄
+                                </span>
                               </button>
                             )}
                           </td>
@@ -351,7 +356,8 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
           <p>
             <MacroLine n={reference} />
           </p>
-          {result && plates.length > 0 && (
+          {/* nur, wenn die Teller anders sind als eine Portion (ungleiche Aufteilung oder andere Personenzahl) */}
+          {result && plates.length > 0 && !(plates.length === RECIPE_SERVINGS && sameShares(plates)) && (
             <p className="muted small">Pro Teller: {plateKcalText(result.nutrients.kcal, plates)}</p>
           )}
           <details>

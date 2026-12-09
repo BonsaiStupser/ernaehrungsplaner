@@ -312,14 +312,22 @@ export function Fold({
   title: ReactNode;
   summary?: ReactNode;
   children: ReactNode;
-  /** anfangs geöffnet */
+  /** öffnet den Bereich (anfangs oder sobald es wahr wird); geschlossen wird er nur vom Nutzer */
   open?: boolean;
   className?: string;
   level?: 2 | 3;
 }) {
   const H = level === 2 ? 'h2' : 'h3';
+  // `open` öffnet nur (anfangs oder wenn es später wahr wird, z. B. bei einer neuen Warnung) und schließt nie:
+  // Wer ein Problem im offenen Bereich behebt, soll weiterarbeiten können. Sonst entscheidet der Nutzer.
+  const [isOpen, setOpen] = useState(!!open);
+  const [wasOpen, setWasOpen] = useState(!!open);
+  if (!!open !== wasOpen) {
+    setWasOpen(!!open);
+    if (open) setOpen(true);
+  }
   return (
-    <details className={`fold ${className ?? ''}`} open={open}>
+    <details className={`fold ${className ?? ''}`} open={isOpen} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="fold__head">
         <H className="fold__title">{title}</H>
         {summary !== undefined && <span className="fold__summary">{summary}</span>}

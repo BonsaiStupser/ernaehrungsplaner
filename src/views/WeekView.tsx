@@ -5,7 +5,7 @@ import { WEEKDAYS, WEEKDAYS_SHORT, addDays, formatShort, mondayOf, todayIso, wee
 import { formatAmount } from '../lib/format';
 import { formatNumber } from '../lib/nutrition';
 import { autoFill, canMove, fitsSlot, suggestionsFor } from '../lib/planner';
-import { SLOT_LABEL, type DayResult, type PersonDay, type PersonPortion } from '../lib/portions';
+import { SLOT_LABEL, type DayResult, type PersonDay, type PersonPortion, sameShares } from '../lib/portions';
 import { rateNutrient, type PersonTargets } from '../lib/targets';
 import { href, navigate } from '../router';
 import { PHONE_QUERY, useMediaQuery, usePlannerContext, useRecipes, useWeekResult } from '../state/hooks';
@@ -210,7 +210,10 @@ export function WeekView({ weekStart }: { weekStart: string }) {
           dieser Zutaten fehlen im Wochenschnitt – unter „Zutaten“ ergänzen.
         </p>
       )}
-      <div className="week-notes">
+      <section className="card fold-list" aria-labelledby="wochenschnitt">
+        <h2 id="wochenschnitt" className="fold-list__title">
+          Wochenschnitt
+        </h2>
         {persons.map((person) => {
           const targets = week.days[0]?.persons.find((p) => p.personId === person.id)?.targets;
           if (!targets) return null;
@@ -219,8 +222,8 @@ export function WeekView({ weekStart }: { weekStart: string }) {
           return (
             <Fold
               key={person.id}
-              className="card"
-              title={`Wochenschnitt · ${person.name}`}
+              level={3}
+              title={person.name}
               summary={
                 days
                   ? `Ø ${formatNumber(values.kcal)}/${formatNumber(targets.kcal)} kcal · ${offTarget(values, targets).length} außerhalb`
@@ -235,7 +238,7 @@ export function WeekView({ weekStart }: { weekStart: string }) {
             </Fold>
           );
         })}
-      </div>
+      </section>
 
       {picking && (
         <PickDialog
@@ -503,7 +506,7 @@ function MealContent({
           className="meal__plates"
           title={`Pro Teller: ${portions.map((pp) => `${nameOf(pp.personId)}: ${formatNumber(pp.nutrients.kcal)} kcal`).join(', ')}`}
         >
-          {portions.every((pp) => Math.abs(pp.share - portions[0].share) < 0.005) ? (
+          {sameShares(portions) ? (
             <span>je {formatNumber(portions[0].nutrients.kcal)} kcal</span>
           ) : compact ? (
             <span>{portions.map((pp) => formatNumber(pp.nutrients.kcal)).join(' / ')} kcal</span>

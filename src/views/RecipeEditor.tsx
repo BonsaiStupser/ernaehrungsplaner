@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { MacroLine, NutrientTable } from '../components/NutrientTable';
 import { IngredientDialog } from '../components/IngredientDialog';
 import { OffImportDialog } from '../components/OffImportDialog';
-import { Field, IngredientInput, NumberInput } from '../components/ui';
+import { Field, IngredientInput, NumberInput, Titled } from '../components/ui';
 import { importNote, type OffImport } from '../lib/off';
 import { formatAmount } from '../lib/format';
 import { mustUseUp, noticeableLeftover, packFit } from '../lib/packs';
@@ -251,12 +251,17 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
           </section>
 
           <section className="card">
-            <h2>Zutaten für {RECIPE_SERVINGS} Portionen</h2>
-            <p className="muted small">
-              Rohgewicht für das ganze Rezept – gekocht wird immer genau diese Menge, im Plan wird nichts umgerechnet.
-              „Aufbrauchen“: Die angebrochene Packung soll im Rezept leer werden (Standard bei Frischem und Konserven);
-              Lagerware wie Reis oder Couscous darf übrig bleiben. Die Rolle dient der Einordnung und dem Austausch.
-            </p>
+            <Titled
+              title={`Zutaten für ${RECIPE_SERVINGS} Portionen`}
+              info={
+                <p>
+                  Rohgewicht für das ganze Rezept – gekocht wird immer genau diese Menge, im Plan wird nichts
+                  umgerechnet. „Aufbrauchen“: Die angebrochene Packung soll im Rezept leer werden (Standard bei Frischem
+                  und Konserven); Lagerware wie Reis oder Couscous darf übrig bleiben. Die Rolle dient der Einordnung
+                  und dem Austausch.
+                </p>
+              }
+            />
             {draft.ingredients.length > 0 && (
               <div className="table-scroll">
                 <table className="edit-table ingredient-table">
@@ -328,12 +333,17 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
                             </select>
                           </td>
                           <td className="center">
-                            <input
-                              type="checkbox"
-                              aria-label={`${name} aufbrauchen`}
-                              checked={useUp}
-                              onChange={() => setIng(i, { useUp: !useUp })}
-                            />
+                            <label className="edit-table__useup">
+                              <input
+                                type="checkbox"
+                                aria-label={`${name} aufbrauchen`}
+                                checked={useUp}
+                                onChange={() => setIng(i, { useUp: !useUp })}
+                              />
+                              <span aria-hidden="true" title="Packung im Rezept aufbrauchen">
+                                aufbr.
+                              </span>
+                            </label>
                           </td>
                           <td>
                             <input
@@ -473,9 +483,7 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
             <p>
               <MacroLine n={nutrients} />
             </p>
-            <p className="muted small">
-              <PlateKcal ingredients={draft.ingredients} />
-            </p>
+            <PlateKcal ingredients={draft.ingredients} />
             <details>
               <summary>Alle Nährstoffe</summary>
               <NutrientTable values={nutrients} compact />
