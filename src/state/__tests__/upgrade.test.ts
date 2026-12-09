@@ -338,6 +338,46 @@ describe('Ältere Daten', () => {
     expect(out.persons!.map((p) => p.pal)).toEqual([1.5, 1.75, 1.75]);
   });
 
+  it('Version 10: griechischer Joghurt im 150-g-Becher', () => {
+    const seedIng = (id: string) => SEED_INGREDIENTS.find((i) => i.id === id)!;
+    const snack = SEED_RECIPES.find((r) => r.id === 'griech-joghurt-apfel-zimt')!;
+    const yogurt = (r: Recipe) => r.ingredients.find((i) => i.ingredientId === 'griechjoghurt')!.amount;
+    const withYogurt = (r: Recipe, amount: number): Recipe => ({
+      ...r,
+      ingredients: r.ingredients.map((i) => (i.ingredientId === 'griechjoghurt' ? { ...i, amount } : i)),
+    });
+    const gyros = SEED_RECIPES.find((r) => r.id === 'puten-gyros-tzatziki')!;
+    const out = upgrade({
+      version: 9,
+      ingredients: {
+        griechjoghurt: { ...seedIng('griechjoghurt'), packs: [{ amount: 500, price: 1.99 }], modified: true },
+      },
+      recipes: {
+        // unverändert → aus den Startdaten
+        [snack.id]: withYogurt(snack, 500),
+        // geändert: alte Startmenge wird angepasst, eigene Menge bleibt
+        [gyros.id]: { ...withYogurt(gyros, 200), modified: true },
+        'mein-snack': { ...withYogurt(snack, 500), id: 'mein-snack', origin: 'eigen' },
+        'shakshuka-feta': {
+          ...withYogurt(
+            SEED_RECIPES.find((r) => r.id === 'shakshuka-feta')!,
+            250,
+          ),
+          modified: true,
+        },
+      },
+    });
+    expect(out.ingredients!.griechjoghurt.packs).toEqual([
+      { amount: 150, price: 0.59 },
+      { amount: 500, price: 1.99 },
+    ]);
+    expect(yogurt(snack)).toBe(300);
+    expect(out.recipes![snack.id]).toEqual(snack);
+    expect(yogurt(out.recipes![gyros.id])).toBe(150);
+    expect(yogurt(out.recipes!['mein-snack'])).toBe(500);
+    expect(yogurt(out.recipes!['shakshuka-feta'])).toBe(250);
+  });
+
   it('lässt Daten in der aktuellen Version unverändert', () => {
     const recipes = {
       x: {

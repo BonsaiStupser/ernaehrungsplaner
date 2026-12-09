@@ -119,3 +119,31 @@ export function turkeyMinceToChicken(text: string): string {
     .replace(/Putenhack krümelig anbraten/g, 'Hähnchenwürfel rundum anbraten')
     .replace(/Putenhackfleisch|Putenhack/g, 'Hähnchen');
 }
+
+/**
+ * Griechischer Joghurt im 150-g-Becher (Version 10): Die Joghurt-Snacks haben 300 statt 500 g (150 g pro Person),
+ * andere Rezepte sind auf ganze Becher gerundet (höchstens ±25 %). Rezept → [bisherige Menge, neue Menge] für
+ * 2 Portionen; in geänderten Rezepten nur, wo noch genau die bisherige Menge steht.
+ */
+export const YOGURT_CUPS: { pack: { amount: number; price: number }; recipes: Record<string, [number, number]> } = {
+  pack: { amount: 150, price: 0.59 },
+  recipes: {
+    'shakshuka-feta': [160, 150],
+    'joghurt-quark-bowl-birne-pekan': [250, 300],
+    'haehnchen-chili': [120, 150],
+    'rinder-koefte-couscous': [200, 150],
+    'schweinefilet-senf-joghurt-rosenkohl': [120, 150],
+    'puten-gyros-tzatziki': [200, 150],
+    'schweinefilet-pilz-joghurt-spaetzle': [120, 150],
+    'rinderhack-spitzkohl-pfanne': [120, 150],
+    'haehnchen-tikka-blumenkohl-naan': [120, 150],
+    'gefuellte-paprika-linsen-couscous-feta': [200, 150],
+    'lachs-frikadellen-dill-joghurt': [160, 150],
+    'rinder-geschnetzeltes-champignons': [120, 150],
+    'garnelen-tacos-krautsalat': [120, 150],
+    'griech-joghurt-mandarine-kuerbiskerne': [500, 300],
+    'griech-joghurt-walnuss-zimt': [500, 300],
+    'griech-joghurt-honig-pistazien': [500, 300],
+    'griech-joghurt-apfel-zimt': [500, 300],
+  },
+};

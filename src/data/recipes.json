@@ -307,7 +307,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 160,
+        "amount": 150,
         "role": "protein"
       },
       {
@@ -1621,7 +1621,7 @@
     "ingredients": [
       {
         "ingredientId": "griechjoghurt",
-        "amount": 250,
+        "amount": 300,
         "role": "protein"
       },
       {
@@ -2263,7 +2263,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 120,
+        "amount": 150,
         "role": "extra"
       },
       {
@@ -2356,7 +2356,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 200,
+        "amount": 150,
         "role": "protein"
       },
       {
@@ -2667,7 +2667,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 120,
+        "amount": 150,
         "role": "extra"
       },
       {
@@ -3304,7 +3304,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 200,
+        "amount": 150,
         "role": "protein"
       },
       {
@@ -4073,7 +4073,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 120,
+        "amount": 150,
         "role": "extra"
       },
       {
@@ -4355,7 +4355,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 120,
+        "amount": 150,
         "role": "extra"
       },
       {
@@ -5097,7 +5097,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 120,
+        "amount": 150,
         "role": "extra"
       },
       {
@@ -5668,7 +5668,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 200,
+        "amount": 150,
         "role": "protein"
       },
       {
@@ -5910,7 +5910,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 160,
+        "amount": 150,
         "role": "extra"
       },
       {
@@ -6066,7 +6066,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 120,
+        "amount": 150,
         "role": "extra"
       },
       {
@@ -6268,7 +6268,7 @@
       },
       {
         "ingredientId": "griechjoghurt",
-        "amount": 120,
+        "amount": 150,
         "role": "extra"
       },
       {
@@ -6920,7 +6920,7 @@
     "ingredients": [
       {
         "ingredientId": "griechjoghurt",
-        "amount": 500,
+        "amount": 300,
         "role": "protein"
       },
       {
@@ -7134,7 +7134,7 @@
     "ingredients": [
       {
         "ingredientId": "griechjoghurt",
-        "amount": 500,
+        "amount": 300,
         "role": "protein"
       },
       {
@@ -7407,7 +7407,7 @@
     "ingredients": [
       {
         "ingredientId": "griechjoghurt",
-        "amount": 500,
+        "amount": 300,
         "role": "protein"
       },
       {
@@ -7670,7 +7670,7 @@
     "ingredients": [
       {
         "ingredientId": "griechjoghurt",
-        "amount": 500,
+        "amount": 300,
         "role": "protein"
       },
       {

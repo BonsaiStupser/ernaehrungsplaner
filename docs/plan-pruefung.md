@@ -13,6 +13,7 @@ Stand: Dezember 2026. Die Werte stammen aus `npm run analyze`. Grundlage sind di
 | Einige Snacks hatten zu wenig Eiweiß.                                                          | Mit Hüttenkäse oder Skyr ergänzt.                                                                                                                 |
 | Angebrochene Packungen blieben übrig.                                                          | Frisches und Konserven auf ganze Packungen gerundet (höchstens ±25 %), Fleisch immer ganze Packung. Lagerware wie Reis und Couscous wird gewogen. |
 | Pute (800-g-Packung) und Hähnchen (600-g-Packung) ergaben 400 g bzw. 300 g Fleisch pro Person. | Beide in 400-g-Packungen, also 200 g pro Person (15 Rezepte).                                                                                     |
+| Snacks mit griechischem Joghurt hatten 250 g pro Person (bis 450 kcal).                        | Joghurt auch im 150-g-Becher: Snacks mit 150 g pro Person, andere Rezepte auf ganze Becher gerundet.                                              |
 | Bulgur                                                                                         | Durch Couscous ersetzt.                                                                                                                           |
 | Gekocht wird mit normalen Produkten.                                                           | Normales Rinderhack, normale Sojasauce und übliche Salzmengen; Frischkäse, Mozzarella, Kokosmilch und Joghurt in normaler statt Light-Variante.   |
 
@@ -20,15 +21,15 @@ Stand: Dezember 2026. Die Werte stammen aus `npm run analyze`. Grundlage sind di
 
 | Nährstoff       | Person 1     | Ziel    | Person 2     | Ziel    |
 | --------------- | ------------ | ------- | ------------ | ------- |
-| Energie         | 2.282 kcal   | 2.630   | 2.282 kcal   | 1.990   |
-| Protein         | 174 g        | ≥ 80    | 174 g        | ≥ 63    |
+| Energie         | 2.266 kcal   | 2.630   | 2.266 kcal   | 1.990   |
+| Protein         | 173 g        | ≥ 80    | 173 g        | ≥ 63    |
 | Ballaststoffe   | 41 g         | 30      | 41 g         | 30      |
-| Natrium         | **3.063 mg** | ≤ 2.000 | **3.063 mg** | ≤ 2.000 |
-| Calcium         | 1.248 mg     | 1.000   | 1.248 mg     | 1.000   |
+| Natrium         | **3.058 mg** | ≤ 2.000 | **3.058 mg** | ≤ 2.000 |
+| Calcium         | 1.236 mg     | 1.000   | 1.236 mg     | 1.000   |
 | Eisen           | 20,7 mg      | 11      | 20,7 mg      | 16      |
-| Jod (Schätzung) | 209 µg       | 150     | 209 µg       | 150     |
+| Jod (Schätzung) | 208 µg       | 150     | 208 µg       | 150     |
 | Vitamin D       | **8,3 µg**   | 20      | **8,3 µg**   | 20      |
-| EPA + DHA       | 1.029 mg     | 250     | 1.029 mg     | 250     |
+| EPA + DHA       | 1.028 mg     | 250     | 1.028 mg     | 250     |
 
 Alle anderen Vitamine und Mineralstoffe liegen bei beiden deutlich über 100 % des Referenzwerts.
 

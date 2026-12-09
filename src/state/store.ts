@@ -10,6 +10,7 @@ import {
   NORMAL_SALT,
   NO_TURKEY_MINCE,
   SMALLER_MEAT,
+  YOGURT_CUPS,
   bulgurToCouscous,
   removeLight,
   removeSaltSaving,
@@ -30,8 +31,9 @@ export const STORAGE_KEY = 'ernaehrungsplaner';
  * 7: vereinfacht – ohne Märkte (Packungen mit günstigstem Richtpreis), Meal Prep, Teller-Gewicht und Gewichtsverlauf
  * 8: Pute und Hähnchen in 400-g-Packungen, 400 g statt 800 g bzw. 600 g in den Rezepten
  * 9: kein Putenhack mehr (Chili mit Hähnchen), Aktivität nur noch als vorgegebene Stufe
+ * 10: griechischer Joghurt auch im 150-g-Becher, Joghurt-Snacks mit 300 statt 500 g
  */
-export const DATA_VERSION = 9;
+export const DATA_VERSION = 10;
 
 /** Umbenannte Basisrezepte: alte ID → neue ID */
 const RENAMED_RECIPES: Record<string, string> = {
@@ -59,6 +61,7 @@ export function upgrade<T extends Partial<AppData>>(data: T): T {
   if (from < 8) out = smallerMeatV8(out);
   if (from < 9) out = withoutTurkeyMince(out);
   if (from < 9) out = palFromOptions(out);
+  if (from < 10) out = yogurtCupsV10(out);
   out.version = DATA_VERSION;
   return out;
 }
@@ -509,6 +512,37 @@ function palFromOptions<T extends Partial<AppData>>(data: T): T {
     ...data,
     persons: data.persons.map((p) => (typeof p.pal === 'number' ? { ...p, pal: nearestPal(p.pal) } : p)),
   };
+}
+
+/**
+ * Version 10: Griechischer Joghurt gibt es auch im 150-g-Becher. Unveränderte Basiszutaten und -rezepte kommen aus
+ * den neuen Startdaten; eine selbst geänderte Zutat bekommt den Becher dazu. In geänderten Rezepten wird die alte
+ * Joghurtmenge angepasst, wenn sie noch genau der bisherigen Startmenge entspricht.
+ */
+function yogurtCupsV10<T extends Partial<AppData>>(data: T): T {
+  const out = { ...data };
+  if (data.ingredients) {
+    const ingredients = seedIngredientMap();
+    for (const i of Object.values(data.ingredients)) if (i.custom || i.modified) ingredients[i.id] = i;
+    const own = data.ingredients.griechjoghurt;
+    if (own?.modified && !own.packs.some((p) => p.amount === YOGURT_CUPS.pack.amount))
+      ingredients.griechjoghurt = { ...own, packs: mergePacks([...own.packs, YOGURT_CUPS.pack]) };
+    out.ingredients = ingredients;
+  }
+  if (data.recipes)
+    out.recipes = Object.fromEntries(
+      Object.values(data.recipes).map((r) => {
+        const fresh = r.origin === 'basis' && !r.modified && seedRecipe(r.id);
+        if (fresh) return [r.id, fresh];
+        const [from, to] = YOGURT_CUPS.recipes[r.id] ?? [];
+        if (from === undefined) return [r.id, r];
+        const ingredients = r.ingredients.map((i) =>
+          i.ingredientId === 'griechjoghurt' && i.amount === from ? { ...i, amount: to! } : i,
+        );
+        return [r.id, { ...r, ingredients }];
+      }),
+    );
+  return out;
 }
 
 function withWeek(plans: Record<string, WeekPlan>, weekStart: string): WeekPlan {
