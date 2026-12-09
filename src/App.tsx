@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Icon, type IconName } from './components/Icon';
 import { addDays, mondayOf, todayIso } from './lib/dates';
 import { href, useRoute } from './router';
 import { useStore } from './state/store';
-import { BuilderView } from './views/BuilderView';
+import { useSyncStatus } from './state/sync';
 import { DataView } from './views/DataView';
 import { IngredientsView } from './views/IngredientsView';
-import { MealPrepView } from './views/MealPrepView';
 import { PantryView } from './views/PantryView';
 import { PersonsView } from './views/PersonsView';
 import { RecipeDetail } from './views/RecipeDetail';
@@ -14,21 +14,20 @@ import { RecipesView } from './views/RecipesView';
 import { ShoppingView } from './views/ShoppingView';
 import { WeekView } from './views/WeekView';
 
-/** Kapitel des Buchs; erscheinen als Registerreiter am Seitenrand. */
-const NAV = [
-  { id: 'woche', label: 'Wochenplan', short: 'Woche', numeral: 'I', primary: true },
-  { id: 'mealprep', label: 'Meal Prep', short: 'Meal Prep', numeral: 'II', primary: false },
-  { id: 'einkauf', label: 'Einkauf', short: 'Einkauf', numeral: 'III', primary: true },
-  { id: 'rezepte', label: 'Rezepte', short: 'Rezepte', numeral: 'IV', primary: true },
-  { id: 'vorrat', label: 'Vorrat', short: 'Vorrat', numeral: 'V', primary: true },
-  { id: 'personen', label: 'Personen', short: 'Personen', numeral: 'VI', primary: false },
-  { id: 'zutaten', label: 'Zutaten', short: 'Zutaten', numeral: 'VII', primary: false },
-  { id: 'daten', label: 'Daten', short: 'Daten', numeral: 'VIII', primary: false },
+/** Kapitel; am Desktop Registerreiter am Seitenrand, auf dem Handy Tab-Leiste (seltene Kapitel unter „Mehr“). */
+const NAV: { id: IconName; label: string; short: string; primary: boolean }[] = [
+  { id: 'woche', label: 'Wochenplan', short: 'Woche', primary: true },
+  { id: 'einkauf', label: 'Einkauf', short: 'Einkauf', primary: true },
+  { id: 'rezepte', label: 'Rezepte', short: 'Rezepte', primary: true },
+  { id: 'vorrat', label: 'Vorrat', short: 'Vorrat', primary: true },
+  { id: 'personen', label: 'Personen', short: 'Personen', primary: false },
+  { id: 'zutaten', label: 'Zutaten', short: 'Zutaten', primary: false },
+  { id: 'daten', label: 'Daten', short: 'Daten', primary: false },
 ];
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** Kapitel, die sich auf eine Woche beziehen: Ihre Reiter bleiben in der gerade gewählten Woche. */
-const WEEK_CHAPTERS = new Set(['woche', 'mealprep', 'einkauf']);
+const WEEK_CHAPTERS = new Set(['woche', 'einkauf']);
 
 /** Aktuelle Woche; ab Freitag oder wenn sie leer ist, die nächste geplante Woche. */
 function useDefaultWeek(): string {
@@ -52,18 +51,12 @@ export default function App() {
     case 'einkauf':
       view = <ShoppingView weekStart={week} />;
       break;
-    case 'mealprep':
-      view = <MealPrepView weekStart={week} />;
-      break;
     case 'rezepte':
       if (a === 'neu')
         view = <RecipeEditor key={`neu-${query.get('kopie') ?? ''}`} copyFrom={query.get('kopie') ?? undefined} />;
       else if (a && b === 'bearbeiten') view = <RecipeEditor key={a} id={a} />;
       else if (a) view = <RecipeDetail key={a} id={a} query={query} />;
       else view = <RecipesView />;
-      break;
-    case 'baukasten':
-      view = <BuilderView />;
       break;
     case 'vorrat':
       view = <PantryView />;
@@ -81,10 +74,32 @@ export default function App() {
       view = <WeekView weekStart={week} />;
   }
 
-  const active = NAV.some((n) => n.id === section) ? section : section === 'baukasten' ? 'rezepte' : 'woche';
+  const active = NAV.some((n) => n.id === section) ? section : 'woche';
   const chapter = NAV.find((n) => n.id === active)!;
   const linkTo = (id: string) => (WEEK_CHAPTERS.has(id) && WEEK_CHAPTERS.has(section) ? href(id, week) : href(id));
   const [moreOpen, setMoreOpen] = useState(false);
+  // Sync-Fehler oder -Konflikt: Punkt an „Daten“ (und an „Mehr“ auf dem Handy)
+  const syncState = useSyncStatus((s) => s.state);
+  const syncAlert = syncState === 'error' || syncState === 'conflict';
+  const dot = (id: string) =>
+    syncAlert && id === 'daten' ? (
+      <span className="alert-dot" role="img" aria-label="Sync braucht Aufmerksamkeit" />
+    ) : null;
+  const tabbarRef = useRef<HTMLElement>(null);
+  // „Mehr“ schließt bei Tipp außerhalb und mit Escape
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!tabbarRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMoreOpen(false);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
   return (
     <>
       <a className="skip-link" href="#inhalt">
@@ -96,26 +111,20 @@ export default function App() {
             <a className="running-head__title" href={href('woche')}>
               Ernährungsplaner
             </a>
-            <span className="running-head__chapter">
-              Kapitel {chapter.numeral} · {chapter.label}
-            </span>
+            <span className="running-head__chapter">{chapter.label}</span>
           </header>
           <main id="inhalt" tabIndex={-1}>
             {view}
           </main>
-          <footer className="folio" aria-hidden="true">
-            {chapter.numeral}
-          </footer>
         </div>
         <nav className="register" aria-label="Hauptnavigation">
           <ul>
             {NAV.map((n) => (
               <li key={n.id}>
                 <a className="register__tab" href={linkTo(n.id)} aria-current={active === n.id ? 'page' : undefined}>
-                  <span className="register__numeral" aria-hidden="true">
-                    {n.numeral}
-                  </span>
+                  <Icon name={n.id} className="icon register__icon" />
                   {n.label}
+                  {dot(n.id)}
                 </a>
               </li>
             ))}
@@ -123,7 +132,7 @@ export default function App() {
         </nav>
       </div>
       {/* Auf dem Handy: Tab-Leiste am unteren Rand, seltene Kapitel unter „Mehr“ */}
-      <nav className="tabbar" aria-label="Hauptnavigation (Handy)">
+      <nav className="tabbar" aria-label="Hauptnavigation (Handy)" ref={tabbarRef}>
         {moreOpen && (
           <ul className="tabbar__more">
             {NAV.filter((n) => !n.primary).map((n) => (
@@ -133,10 +142,9 @@ export default function App() {
                   aria-current={active === n.id ? 'page' : undefined}
                   onClick={() => setMoreOpen(false)}
                 >
-                  <span className="register__numeral" aria-hidden="true">
-                    {n.numeral}
-                  </span>
+                  <Icon name={n.id} className="icon register__icon" />
                   {n.label}
+                  {dot(n.id)}
                 </a>
               </li>
             ))}
@@ -151,9 +159,7 @@ export default function App() {
                 aria-current={active === n.id ? 'page' : undefined}
                 onClick={() => setMoreOpen(false)}
               >
-                <span className="tabbar__numeral" aria-hidden="true">
-                  {n.numeral}
-                </span>
+                <Icon name={n.id} />
                 {n.short}
               </a>
             </li>
@@ -166,10 +172,9 @@ export default function App() {
               aria-current={!chapter.primary ? 'page' : undefined}
               onClick={() => setMoreOpen((o) => !o)}
             >
-              <span className="tabbar__numeral" aria-hidden="true">
-                …
-              </span>
+              <Icon name="mehr" />
               Mehr
+              {dot('daten')}
             </button>
           </li>
         </ul>

@@ -1,9 +1,8 @@
 import { type HTMLAttributes, useMemo, useState } from 'react';
 import { MacroLine, NutrientTable } from '../components/NutrientTable';
-import { Dialog, Empty } from '../components/ui';
+import { Dialog, Empty, Fold, PageHeader } from '../components/ui';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDays, formatShort, mondayOf, todayIso, weekLabel } from '../lib/dates';
 import { formatAmount } from '../lib/format';
-import { buildPrepPlan, type PrepVerdict } from '../lib/mealprep';
 import { formatNumber } from '../lib/nutrition';
 import { autoFill, canMove, fitsSlot, suggestionsFor } from '../lib/planner';
 import { SLOT_LABEL, type DayResult, type PersonDay, type PersonPortion } from '../lib/portions';
@@ -23,7 +22,6 @@ export function WeekView({ weekStart }: { weekStart: string }) {
   const persons = useStore((s) => s.persons);
   const seed = useStore((s) => s.seed);
   const plans = useStore((s) => s.plans);
-  const shopping = useStore((s) => s.shopping);
   const fillSlots = useStore((s) => s.fillSlots);
   const { setPlan, setEntry, patchEntry, moveEntry, copyWeek, reseed, consume, addToPantry, setFillSlots } =
     useStore.getState();
@@ -32,16 +30,11 @@ export function WeekView({ weekStart }: { weekStart: string }) {
   const [editing, setEditing] = useState<Target | null>(null);
   const today = todayIso();
 
-  const prep = useMemo(() => buildPrepPlan(plan, week, catalog, shopping), [plan, week, catalog, shopping]);
-  const prepMark = (day: number, slot: Slot) => {
-    const e = prep.entries.find((x) => x.dayIndex === day && x.slot === slot);
-    return e && (PREP_MARK[e.verdict] ?? (e.evening ? 'am Vorabend' : undefined));
-  };
-
   const filled = plan.days.reduce((n, d) => n + SLOTS.filter((s) => d[s]).length, 0);
   const fillable = plan.days.some((d) => fillSlots.some((s) => !d[s]));
   const nextWeek = addDays(weekStart, 7);
 
+  const closeMenu = (e: React.MouseEvent) => e.currentTarget.closest('details')?.removeAttribute('open');
   const fill = (overwrite: boolean) => {
     if (overwrite && !confirm('Alle nicht gesperrten Mahlzeiten dieser Woche neu vorschlagen lassen?')) return;
     const s = overwrite ? reseed() : seed;
@@ -93,71 +86,103 @@ export function WeekView({ weekStart }: { weekStart: string }) {
 
   return (
     <div className="page">
-      <header className="page__header">
-        <div>
-          <h1>Wochenplan</h1>
-          <nav className="week-nav" aria-label="Woche wechseln">
-            <a className="btn btn--icon" href={href('woche', addDays(weekStart, -7))} aria-label="Vorherige Woche">
-              ‹
+      <PageHeader
+        title="Wochenplan"
+        info={
+          <p>
+            „Vorschlagen“ füllt die freien {fillSlots.map((sl) => SLOT_LABEL[sl]).join(', ') || 'Mahlzeiten'} der Woche
+            und achtet auf Abwechslung: kein Gericht doppelt, nicht dasselbe wie in den letzten Wochen, genug Fisch und
+            Vegetarisches. Gesperrte (🔒) und gekochte (✓) Mahlzeiten bleiben immer stehen; gekocht bucht die Zutaten
+            aus dem Vorrat aus.
+          </p>
+        }
+        actions={
+          <div className="btn-row btn-row--main">
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => fill(false)}
+              disabled={!fillable}
+              title={`Plant freie ${fillSlots.map((s) => SLOT_LABEL[s]).join(', ') || 'Mahlzeiten'} – unter ⋯ änderbar`}
+            >
+              Vorschlagen
+            </button>
+            <details className="menu">
+              <summary className="btn btn--icon" aria-label="Weitere Aktionen">
+                ⋯
+              </summary>
+              <div className="menu__list">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    closeMenu(e);
+                    fill(true);
+                  }}
+                  disabled={!fillSlots.length}
+                >
+                  Alles neu vorschlagen
+                </button>
+                <fieldset className="menu__group">
+                  <legend>Vorschlagen für</legend>
+                  {SLOTS.map((s) => (
+                    <label key={s} className="check">
+                      <input
+                        type="checkbox"
+                        checked={fillSlots.includes(s)}
+                        onChange={() =>
+                          setFillSlots(
+                            fillSlots.includes(s)
+                              ? fillSlots.filter((x) => x !== s)
+                              : SLOTS.filter((x) => x === s || fillSlots.includes(x)),
+                          )
+                        }
+                      />{' '}
+                      {SLOT_LABEL[s]}
+                    </label>
+                  ))}
+                </fieldset>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    closeMenu(e);
+                    copy();
+                  }}
+                  disabled={!filled}
+                >
+                  In nächste Woche kopieren
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    closeMenu(e);
+                    clear();
+                  }}
+                  disabled={!filled}
+                >
+                  Woche leeren
+                </button>
+              </div>
+            </details>
+          </div>
+        }
+      >
+        <nav className="week-nav" aria-label="Woche wechseln">
+          <a className="btn btn--icon" href={href('woche', addDays(weekStart, -7))} aria-label="Vorherige Woche">
+            ‹
+          </a>
+          <span className="week-nav__label" aria-live="polite">
+            {weekLabel(weekStart)}
+          </span>
+          <a className="btn btn--icon" href={href('woche', nextWeek)} aria-label="Nächste Woche">
+            ›
+          </a>
+          {mondayOf(today) !== weekStart && (
+            <a className="btn btn--ghost btn--small" href={href('woche', mondayOf(today))}>
+              Diese Woche
             </a>
-            <span className="week-nav__label" aria-live="polite">
-              {weekLabel(weekStart)}
-            </span>
-            <a className="btn btn--icon" href={href('woche', nextWeek)} aria-label="Nächste Woche">
-              ›
-            </a>
-            {mondayOf(today) !== weekStart && (
-              <a className="btn btn--ghost btn--small" href={href('woche', mondayOf(today))}>
-                Diese Woche
-              </a>
-            )}
-          </nav>
-        </div>
-        <div className="toolbar">
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => fill(false)}
-            disabled={!fillable}
-            title={`Plant ${fillSlots.map((s) => SLOT_LABEL[s]).join(', ') || 'nichts'} – unter „Mehr“ änderbar`}
-          >
-            Automatisch füllen
-          </button>
-          <button type="button" className="btn" onClick={() => fill(true)} disabled={!fillSlots.length}>
-            Neu vorschlagen
-          </button>
-          <details className="menu">
-            <summary className="btn">Mehr</summary>
-            <div className="menu__list">
-              <fieldset className="menu__group">
-                <legend>Automatisch planen</legend>
-                {SLOTS.map((s) => (
-                  <label key={s} className="check">
-                    <input
-                      type="checkbox"
-                      checked={fillSlots.includes(s)}
-                      onChange={() =>
-                        setFillSlots(
-                          fillSlots.includes(s)
-                            ? fillSlots.filter((x) => x !== s)
-                            : SLOTS.filter((x) => x === s || fillSlots.includes(x)),
-                        )
-                      }
-                    />{' '}
-                    {SLOT_LABEL[s]}
-                  </label>
-                ))}
-              </fieldset>
-              <button type="button" onClick={copy} disabled={!filled}>
-                In nächste Woche kopieren
-              </button>
-              <button type="button" onClick={clear} disabled={!filled}>
-                Woche leeren
-              </button>
-            </div>
-          </details>
-        </div>
-      </header>
+          )}
+        </nav>
+      </PageHeader>
 
       {phone ? (
         <WeekDays
@@ -166,7 +191,6 @@ export function WeekView({ weekStart }: { weekStart: string }) {
           today={today}
           days={plan.days}
           results={week.days}
-          prepMark={prepMark}
           {...handlers}
         />
       ) : (
@@ -175,7 +199,6 @@ export function WeekView({ weekStart }: { weekStart: string }) {
           today={today}
           days={plan.days}
           results={week.days}
-          prepMark={prepMark}
           {...handlers}
           onMove={(from, to) => moveEntry(weekStart, from, to)}
         />
@@ -191,15 +214,25 @@ export function WeekView({ weekStart }: { weekStart: string }) {
         {persons.map((person) => {
           const targets = week.days[0]?.persons.find((p) => p.personId === person.id)?.targets;
           if (!targets) return null;
+          const days = week.plannedDays[person.id];
+          const values = week.average[person.id];
           return (
-            <section key={person.id} className="card">
-              <h2>Nährstoffe im Wochenschnitt · {person.name}</h2>
-              {week.plannedDays[person.id] ? (
-                <WeekNutrients values={week.average[person.id]} targets={targets} days={week.plannedDays[person.id]} />
+            <Fold
+              key={person.id}
+              className="card"
+              title={`Wochenschnitt · ${person.name}`}
+              summary={
+                days
+                  ? `Ø ${formatNumber(values.kcal)}/${formatNumber(targets.kcal)} kcal · ${offTarget(values, targets).length} außerhalb`
+                  : 'noch nichts geplant'
+              }
+            >
+              {days ? (
+                <WeekNutrients values={values} targets={targets} days={days} />
               ) : (
                 <Empty>Noch kein Tag mit Mittag- oder Abendessen geplant.</Empty>
               )}
-            </section>
+            </Fold>
           );
         })}
       </div>
@@ -238,17 +271,22 @@ export function WeekView({ weekStart }: { weekStart: string }) {
   );
 }
 
+/** Nährstoffe mit Referenzwert, die im Schnitt außerhalb des Zielbereichs liegen. */
+function offTarget(values: Nutrients, targets: PersonTargets) {
+  return NUTRIENT_KEYS.filter((k) => {
+    const status = targets.nutrients[k] && rateNutrient(values[k], targets.nutrients[k]);
+    return status === 'low' || status === 'high';
+  });
+}
+
 /** Kurzfassung: Makros und nur die Nährstoffe außerhalb des Zielbereichs, alles Weitere aufklappbar. */
 function WeekNutrients({ values, targets, days }: { values: Nutrients; targets: PersonTargets; days: number }) {
   const rated = NUTRIENT_KEYS.filter((k) => targets.nutrients[k]);
-  const off = rated.filter((k) => {
-    const status = rateNutrient(values[k], targets.nutrients[k]);
-    return status === 'low' || status === 'high';
-  });
+  const off = offTarget(values, targets);
   return (
     <>
       <p>
-        <MacroLine n={values} goal={{ kcal: targets.kcal, protein: targets.protein }} />
+        <MacroLine n={values} goalKcal={targets.kcal} />
       </p>
       <p className="muted small">
         Durchschnitt über {days} {days === 1 ? 'Tag' : 'Tage'} mit Mittag- oder Abendessen, inklusive fester Extras.{' '}
@@ -264,19 +302,12 @@ function WeekNutrients({ values, targets, days }: { values: Nutrients; targets: 
   );
 }
 
-const PREP_MARK: Partial<Record<PrepVerdict, string>> = {
-  lohnt: 'vorkochen',
-  teilweise: 'vorbereiten',
-  vorabend: 'am Vorabend',
-};
-
 /** Die Woche als Raster: Tage nebeneinander, Mahlzeiten als Zeilen, Tagesbilanz je Person als Fußzeile. */
 function WeekTable({
   weekStart,
   today,
   days,
   results,
-  prepMark,
   onMove,
   ...handlers
 }: MealHandlers & {
@@ -284,7 +315,6 @@ function WeekTable({
   today: string;
   days: Partial<Record<Slot, PlanEntry>>[];
   results: DayResult[];
-  prepMark: (day: number, slot: Slot) => string | undefined;
   onMove: (from: [number, Slot], to: [number, Slot]) => void;
 }) {
   const persons = useStore((s) => s.persons);
@@ -320,7 +350,6 @@ function WeekTable({
             {days.map((day, i) => {
               const entry = day[slot];
               const recipe = entry && byId.get(entry.recipeId);
-              const mark = entry && prepMark(i, slot);
               return (
                 <td
                   key={i}
@@ -356,7 +385,6 @@ function WeekTable({
                     weekStart={weekStart}
                     day={i}
                     slot={slot}
-                    mark={mark}
                     portions={results[i].entries.find((e) => e.slot === slot)?.portions}
                     compact
                     {...handlers}
@@ -396,7 +424,7 @@ function WeekTable({
                 <td
                   key={i}
                   className={[todayClass(i), off && 'warn'].filter(Boolean).join(' ') || undefined}
-                  title={dayNotes(pd, persons.length, !!days[i].snack).join(' – ')}
+                  title={dayNotes(pd, !!days[i].snack).join(' – ')}
                 >
                   <DayTotal pd={pd} hasSnack={!!days[i].snack} />
                 </td>
@@ -429,7 +457,6 @@ function MealContent({
   weekStart,
   day,
   slot,
-  mark,
   portions,
   compact,
   drag,
@@ -443,7 +470,6 @@ function MealContent({
   weekStart: string;
   day: number;
   slot: Slot;
-  mark: string | undefined;
   portions: PersonPortion[] | undefined;
   /** Wochenraster: Teller nur als kcal-Zahlen (Namen im Tooltip) */
   compact?: boolean;
@@ -472,31 +498,26 @@ function MealContent({
       >
         {name ?? 'Unbekanntes Rezept'}
       </a>
-      {portions && portions.length > 1 && (
+      {portions && portions.length > 0 && (
         <span
           className="meal__plates"
-          title={`Teller: ${portions.map((pp) => `${nameOf(pp.personId)} ${Math.round(pp.share * 100)} % · ${formatNumber(pp.nutrients.kcal)} kcal`).join(', ')}`}
+          title={`Pro Teller: ${portions.map((pp) => `${nameOf(pp.personId)}: ${formatNumber(pp.nutrients.kcal)} kcal`).join(', ')}`}
         >
-          {compact ? (
+          {portions.every((pp) => Math.abs(pp.share - portions[0].share) < 0.005) ? (
+            <span>je {formatNumber(portions[0].nutrients.kcal)} kcal</span>
+          ) : compact ? (
             <span>{portions.map((pp) => formatNumber(pp.nutrients.kcal)).join(' / ')} kcal</span>
           ) : (
-            portions.map((pp) => (
-              <span key={pp.personId}>
-                {nameOf(pp.personId)} {Math.round(pp.share * 100)} % · {formatNumber(pp.nutrients.kcal)} kcal
-              </span>
-            ))
+            <span>
+              {portions.map((pp) => `${nameOf(pp.personId)}: ${formatNumber(pp.nutrients.kcal)}`).join(' · ')} kcal
+            </span>
           )}
         </span>
       )}
-      {(entry.swaps?.length || entry.amounts || mark) && (
+      {(entry.swaps?.length || entry.amounts) && (
         <span className="meal__notes">
           {entry.swaps?.length ? <span>getauscht</span> : null}
           {entry.amounts ? <span>Mengen angepasst</span> : null}
-          {mark && (
-            <a className="meal__prep" href={href('mealprep', weekStart)}>
-              {mark}
-            </a>
-          )}
         </span>
       )}
       <span className="meal__actions">
@@ -517,7 +538,7 @@ function MealContent({
           className="btn btn--icon btn--small"
           aria-pressed={!!entry.locked}
           onClick={() => onToggleLock(day, slot)}
-          title={entry.locked ? 'Entsperren' : 'Sperren – wird beim Neu-Vorschlagen nicht ersetzt'}
+          title={entry.locked ? 'Entsperren' : 'Sperren – bleibt bei „Alles neu vorschlagen“ stehen'}
           aria-label={`${what} sperren`}
         >
           {entry.locked ? '🔒' : '🔓'}
@@ -536,10 +557,10 @@ function MealContent({
 }
 
 /** Hinweise zur Tagesbilanz einer Person (am Desktop als Tooltip, auf dem Handy sichtbar). */
-function dayNotes(pd: PersonDay, personCount: number, hasSnack: boolean): string[] {
-  const notes = [`${formatNumber(pd.nutrients.fat)} g Fett, ${formatNumber(pd.nutrients.carbs)} g Kohlenhydrate`];
-  if (personCount > 1) notes.push(`${Math.round(pd.share * 100)} % von jedem Gericht`);
-  if (pd.limited) notes.push('Telleranteil begrenzt – Bedarf sehr unterschiedlich');
+function dayNotes(pd: PersonDay, hasSnack: boolean): string[] {
+  const notes = [
+    `${formatNumber(pd.nutrients.protein)} g Protein, ${formatNumber(pd.nutrients.fat)} g Fett, ${formatNumber(pd.nutrients.carbs)} g KH`,
+  ];
   if (pd.nutrients.kcal - pd.goalKcal < -pd.goalKcal * 0.1 && !hasSnack) notes.push('Tipp: Snack ergänzen');
   return notes;
 }
@@ -551,9 +572,6 @@ function DayTotal({ pd, hasSnack }: { pd: PersonDay; hasSnack: boolean }) {
     <span className="day-total">
       <span>
         <strong>{formatNumber(pd.nutrients.kcal)}</strong>/{formatNumber(pd.goalKcal)} kcal
-      </span>
-      <span>
-        <strong>{formatNumber(pd.nutrients.protein)}</strong>/{formatNumber(pd.goalProtein)} g Protein
       </span>
       {off && (
         <span className="day-total__diff">
@@ -574,14 +592,12 @@ function WeekDays({
   today,
   days,
   results,
-  prepMark,
   ...handlers
 }: MealHandlers & {
   weekStart: string;
   today: string;
   days: Partial<Record<Slot, PlanEntry>>[];
   results: DayResult[];
-  prepMark: (day: number, slot: Slot) => string | undefined;
 }) {
   const persons = useStore((s) => s.persons);
   const byId = useRecipeMap();
@@ -642,7 +658,6 @@ function WeekDays({
                 weekStart={weekStart}
                 day={selected}
                 slot={slot}
-                mark={entry && prepMark(selected, slot)}
                 portions={result.entries.find((e) => e.slot === slot)?.portions}
                 {...handlers}
               />
@@ -659,7 +674,7 @@ function WeekDays({
             <div key={p.id} className={off ? 'day-balance__person warn' : 'day-balance__person'}>
               <strong className="day-balance__name">{p.name}</strong>
               <DayTotal pd={pd} hasSnack={!!day.snack} />
-              <span className="day-balance__notes">{dayNotes(pd, persons.length, !!day.snack).join(' · ')}</span>
+              <span className="day-balance__notes">{dayNotes(pd, !!day.snack).join(' · ')}</span>
             </div>
           );
         })}

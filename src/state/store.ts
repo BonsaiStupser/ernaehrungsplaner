@@ -7,17 +7,7 @@ import { addDays } from '../lib/dates';
 import { applyPackChanges, packAdjustments } from '../lib/packs';
 import { BULGUR_RECIPES, NORMAL_SALT, bulgurToCouscous, removeLight, removeSaltSaving } from './recipeFixes';
 import { DEFAULT_FILL_SLOTS, emptyWeek } from '../lib/planner';
-import type {
-  Ingredient,
-  PantryItem,
-  Person,
-  PlanEntry,
-  Recipe,
-  ShoppingSettings,
-  Slot,
-  WeekPlan,
-  WeightEntry,
-} from '../types';
+import type { Ingredient, PantryItem, Person, PlanEntry, Recipe, ShoppingSettings, Slot, WeekPlan } from '../types';
 
 export const STORAGE_KEY = 'ernaehrungsplaner';
 /**
@@ -27,8 +17,9 @@ export const STORAGE_KEY = 'ernaehrungsplaner';
  * 4: Rezeptmengen gelten für 2 Portionen (vorher: 1 Referenzportion, die pro Person umgerechnet wurde)
  * 5: Packungen aufbrauchen, Couscous statt Bulgur, normales Rinderhack und normal gesalzene Rezepte
  * 6: keine Light-Produkte mehr (Frischkäse, Mozzarella, Kokosmilch, Joghurt in normaler Variante)
+ * 7: vereinfacht – ohne Märkte (Packungen mit günstigstem Richtpreis), Meal Prep, Teller-Gewicht und Gewichtsverlauf
  */
-export const DATA_VERSION = 6;
+export const DATA_VERSION = 7;
 
 /** Umbenannte Basisrezepte: alte ID → neue ID */
 const RENAMED_RECIPES: Record<string, string> = {
@@ -51,6 +42,7 @@ export function upgrade<T extends Partial<AppData>>(data: T): T {
   if (from < 4) out = recipesForTwo(out);
   if (from < 5) out = catalogV5(out);
   if (from < 6) out = withoutLight(out);
+  if (from < 7) out = simplifyV7(out);
   out.version = DATA_VERSION;
   return out;
 }
@@ -127,8 +119,6 @@ export interface AppActions {
   savePerson: (p: Person) => void;
   addPerson: () => string;
   removePerson: (id: string) => void;
-  addWeight: (personId: string, entry: WeightEntry) => void;
-  removeWeight: (personId: string, date: string) => void;
 
   ensureWeek: (weekStart: string) => void;
   setPlan: (plan: WeekPlan) => void;
@@ -189,6 +179,11 @@ export function initialData(): AppData {
 }
 
 const DATA_KEYS = Object.keys(initialData()) as (keyof AppData)[];
+
+/** Daten aus Import oder Sync: auf den aktuellen Stand bringen, fehlende Teile mit Startwerten ergänzen. */
+export function normalizeData(data: Partial<AppData>): AppData {
+  return { ...initialData(), ...upgrade(data), version: DATA_VERSION };
+}
 
 /** Nur die Daten (ohne Aktionen) – für localStorage und Export. */
 function pickData(s: AppData): AppData {
@@ -339,6 +334,65 @@ function withoutLight<T extends Partial<AppData>>(data: T): T {
   return out;
 }
 
+type Loose = Record<string, unknown>;
+/** Entfernt Felder, die es im Datenmodell nicht mehr gibt (ältere Speicherdateien und Sicherungen). */
+function without<T extends object>(obj: T, keys: string[]): T {
+  const out = { ...obj } as Loose;
+  for (const k of keys) delete out[k];
+  return out as T;
+}
+
+/** Packungen ohne Markt: gleiche Größen zusammengefasst, jeweils zum günstigsten Preis. */
+export function mergePacks(packs: { amount: number; price: number }[]): Ingredient['packs'] {
+  const best = new Map<number, number>();
+  for (const p of packs) if (!best.has(p.amount) || p.price < best.get(p.amount)!) best.set(p.amount, p.price);
+  return [...best.entries()].sort((a, b) => a[0] - b[0]).map(([amount, price]) => ({ amount, price }));
+}
+
+/**
+ * Version 7: Die App wird einfacher.
+ * - Keine Märkte mehr: Packungen werden je Größe zum günstigsten Preis zusammengefasst; Markt-Einstellung entfällt.
+ * - Unveränderte Basiszutaten und -rezepte kommen aus den neuen Startdaten; aus geänderten und eigenen Rezepten
+ *   verschwindet der Tag „meal-prep“ (Meal Prep gibt es nicht mehr).
+ * - Entfernt: Vorkoch-Einstellung, Teller-Gewicht an Mahlzeiten, Gewichtsverlauf und das Altfeld vegFactor.
+ */
+function simplifyV7<T extends Partial<AppData>>(data: T): T {
+  const out = { ...data };
+  if (data.ingredients) {
+    const ingredients = seedIngredientMap();
+    for (const i of Object.values(data.ingredients))
+      if (i.custom || i.modified) ingredients[i.id] = { ...i, packs: mergePacks(i.packs ?? []) };
+    out.ingredients = ingredients;
+  }
+  if (data.recipes)
+    out.recipes = Object.fromEntries(
+      Object.values(data.recipes).map((r) => {
+        const fresh = r.origin === 'basis' && !r.modified && seedRecipe(r.id);
+        return [r.id, fresh || { ...r, tags: r.tags.filter((t) => t !== 'meal-prep') }];
+      }),
+    );
+  if (data.shopping) out.shopping = without(data.shopping, ['store', 'prepLateWeekEarly']);
+  if (data.persons) out.persons = data.persons.map((p) => without(p, ['weightLog', 'vegFactor']));
+  if (data.plans)
+    out.plans = Object.fromEntries(
+      Object.entries(data.plans).map(([week, plan]) => [
+        week,
+        {
+          ...plan,
+          days: plan.days.map((day) =>
+            Object.fromEntries(
+              Object.entries(day).map(([slot, entry]) => [
+                slot,
+                entry && without(entry, ['cookedWeight', 'potWeight']),
+              ]),
+            ),
+          ),
+        },
+      ]),
+    );
+  return out;
+}
+
 function withWeek(plans: Record<string, WeekPlan>, weekStart: string): WeekPlan {
   return plans[weekStart] ?? emptyWeek(weekStart);
 }
@@ -356,31 +410,11 @@ export const useStore = create<AppData & AppActions>()(
         const id = `p${Date.now().toString(36)}`;
         const template = structuredClone(DEFAULT_PERSONS[1]);
         set((s) => ({
-          persons: [...s.persons, { ...template, id, name: 'Neue Person', extras: [], weightLog: [] }],
+          persons: [...s.persons, { ...template, id, name: 'Neue Person', extras: [] }],
         }));
         return id;
       },
       removePerson: (id) => set((s) => ({ persons: s.persons.filter((p) => p.id !== id) })),
-      addWeight: (personId, entry) =>
-        set((s) => ({
-          persons: s.persons.map((p) =>
-            p.id !== personId
-              ? p
-              : {
-                  ...p,
-                  weightKg: entry.kg,
-                  weightLog: [...p.weightLog.filter((w) => w.date !== entry.date), entry].sort((a, b) =>
-                    a.date.localeCompare(b.date),
-                  ),
-                },
-          ),
-        })),
-      removeWeight: (personId, date) =>
-        set((s) => ({
-          persons: s.persons.map((p) =>
-            p.id !== personId ? p : { ...p, weightLog: p.weightLog.filter((w) => w.date !== date) },
-          ),
-        })),
 
       ensureWeek: (weekStart) => {
         if (!get().plans[weekStart])
@@ -426,12 +460,7 @@ export const useStore = create<AppData & AppActions>()(
           const src = s.plans[from];
           if (!src) return {};
           const days = src.days.map((d) =>
-            Object.fromEntries(
-              Object.entries(d).map(([k, e]) => [
-                k,
-                { ...e!, cooked: false, locked: false, cookedWeight: undefined, potWeight: undefined },
-              ]),
-            ),
+            Object.fromEntries(Object.entries(d).map(([k, e]) => [k, { ...e!, cooked: false, locked: false }])),
           );
           return {
             plans: {
@@ -545,7 +574,7 @@ export const useStore = create<AppData & AppActions>()(
 
       setFillSlots: (slots) => set({ fillSlots: slots }),
 
-      importData: (data) => set({ ...initialData(), ...upgrade(data), version: DATA_VERSION }),
+      importData: (data) => set(normalizeData(data)),
       reset: () => set(initialData()),
     }),
     {

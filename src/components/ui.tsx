@@ -196,25 +196,136 @@ export function IngredientInput({
   );
 }
 
+/** Segmentauswahl; `short` ersetzt das Label auf dem Handy, damit alles in eine Zeile passt. */
 export function Tabs<T extends string>({
   value,
   options,
   onChange,
   label,
+  fill,
 }: {
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; short?: string }[];
   onChange: (v: T) => void;
   label: string;
+  /** volle Breite, alle Knöpfe gleich breit */
+  fill?: boolean;
 }) {
   return (
-    <div className="segmented" role="group" aria-label={label}>
+    <div className={fill ? 'segmented segmented--fill' : 'segmented'} role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-          {o.label}
+          {o.short ? (
+            <>
+              <span className="hide-phone">{o.label}</span>
+              <span className="show-phone" aria-hidden="true">
+                {o.short}
+              </span>
+            </>
+          ) : (
+            o.label
+          )}
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * Überschrift mit ⓘ-Knopf: Die Erklärung erscheint erst auf Wunsch darunter, damit die Seiten kurz bleiben.
+ * `aside` steht rechts in derselben Zeile (z. B. ein kleiner Knopf).
+ */
+export function Titled({
+  as: H = 'h2',
+  title,
+  info,
+  aside,
+  id,
+}: {
+  as?: 'h1' | 'h2' | 'h3';
+  title: ReactNode;
+  info?: ReactNode;
+  aside?: ReactNode;
+  id?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const infoId = useId();
+  return (
+    <div className="titled">
+      <div className="titled__row">
+        <H id={id}>{title}</H>
+        {info && (
+          <button
+            type="button"
+            className="info-btn"
+            aria-expanded={open}
+            aria-controls={infoId}
+            aria-label={open ? 'Erklärung ausblenden' : 'Erklärung anzeigen'}
+            onClick={() => setOpen((o) => !o)}
+          >
+            i
+          </button>
+        )}
+        {aside && <div className="titled__aside">{aside}</div>}
+      </div>
+      {info && open && (
+        <div id={infoId} className="info-text">
+          {info}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Seitenkopf: Titel (mit optionaler Erklärung), darunter z. B. die Wochenwahl, rechts bzw. darunter die Knöpfe. */
+export function PageHeader({
+  title,
+  info,
+  children,
+  actions,
+}: {
+  title: string;
+  info?: ReactNode;
+  children?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="page__header">
+      <div className="page__title">
+        <Titled as="h1" title={title} info={info} />
+        {children}
+      </div>
+      {actions && <div className="toolbar">{actions}</div>}
+    </header>
+  );
+}
+
+/** Einklappbarer Abschnitt; rechts in der Kopfzeile eine kurze Zusammenfassung. */
+export function Fold({
+  title,
+  summary,
+  children,
+  open,
+  className,
+  level = 2,
+}: {
+  title: ReactNode;
+  summary?: ReactNode;
+  children: ReactNode;
+  /** anfangs geöffnet */
+  open?: boolean;
+  className?: string;
+  level?: 2 | 3;
+}) {
+  const H = level === 2 ? 'h2' : 'h3';
+  return (
+    <details className={`fold ${className ?? ''}`} open={open}>
+      <summary className="fold__head">
+        <H className="fold__title">{title}</H>
+        {summary !== undefined && <span className="fold__summary">{summary}</span>}
+      </summary>
+      <div className="fold__body">{children}</div>
+    </details>
   );
 }
 

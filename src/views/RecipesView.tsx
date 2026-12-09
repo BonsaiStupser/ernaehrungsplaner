@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Empty, Tabs } from '../components/ui';
-import { formatNumber } from '../lib/nutrition';
-import { portionNutrients } from '../lib/portions';
+import { Empty, PageHeader, Tabs } from '../components/ui';
+import { ingredientsNutrients, plateKcalText } from '../lib/portions';
 import { href } from '../router';
 import { useCatalog, usePlateShares, useRecipes } from '../state/hooks';
 import { useStore } from '../state/store';
-import type { MealType } from '../types';
+import { RECIPE_SERVINGS, type MealType } from '../types';
 import { CATEGORY_LABEL } from '../lib/labels';
 
 type MealFilter = MealType | 'alle';
@@ -25,10 +24,14 @@ export function RecipesView() {
   const [maxTime, setMaxTime] = useState(0);
   const [onlyFav, setOnlyFav] = useState(false);
   const [onlyOwn, setOnlyOwn] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const activeFilters = [category, maxTime, onlyFav, onlyOwn].filter(Boolean).length;
 
-  const nutrients = useMemo(
-    () => new Map(allRecipes.map((r) => [r.id, portionNutrients(r.ingredients, catalog)])),
-    [allRecipes, catalog],
+  // kcal des ganzen Gerichts, wie im Plan auf die Zahl der Personen umgerechnet
+  const scale = plates.length ? plates.length / RECIPE_SERVINGS : 1 / RECIPE_SERVINGS;
+  const kcal = useMemo(
+    () => new Map(allRecipes.map((r) => [r.id, ingredientsNutrients(r.ingredients, catalog).kcal * scale])),
+    [allRecipes, catalog, scale],
   );
 
   const q = query.trim().toLowerCase();
@@ -49,72 +52,83 @@ export function RecipesView() {
 
   return (
     <div className="page">
-      <header className="page__header">
-        <div>
-          <h1>Rezepte</h1>
-          <p className="muted">
-            {recipes.length} Rezepte · Mengen gelten für 2 Portionen.{' '}
-            {plates.length > 1
-              ? `Gekocht wird das ganze Rezept; kcal pro Teller nach Kalorienbedarf (${plates.map((p) => `${p.person.name} ${Math.round(p.share * 100)} %`).join(', ')}).`
-              : 'Nährwerte pro Portion.'}
+      <PageHeader
+        title="Rezepte"
+        info={
+          <p>
+            {recipes.length} Rezepte. Mengen gelten für 2 Portionen; gekocht wird immer das ganze Rezept. Die kcal
+            stehen pro Teller, aufgeteilt wie unter „Personen“ eingestellt.
           </p>
-        </div>
-        <div className="toolbar">
+        }
+        actions={
           <a className="btn btn--primary" href={href('rezepte', 'neu')}>
             Neues Rezept
           </a>
-          <a className="btn" href={href('baukasten')}>
-            Aus dem Baukasten
-          </a>
-        </div>
-      </header>
+        }
+      />
 
       <div className="filters card">
         <Tabs<MealFilter>
           label="Mahlzeitart"
           value={meal}
           onChange={setMeal}
+          fill
           options={[
             { value: 'alle', label: 'Alle' },
             { value: 'fruehstueck', label: 'Frühstück' },
-            { value: 'hauptgericht', label: 'Hauptgerichte' },
+            { value: 'hauptgericht', label: 'Hauptgerichte', short: 'Haupt' },
             { value: 'snack', label: 'Snacks' },
           ]}
         />
-        <input
-          type="search"
-          placeholder="Name, Stichwort oder Zutat …"
-          aria-label="Rezepte durchsuchen"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <select aria-label="Proteinquelle" value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="">Alle Proteinquellen</option>
-          {Object.entries(CATEGORY_LABEL).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Maximale Zeit" value={maxTime} onChange={(e) => setMaxTime(Number(e.target.value))}>
-          <option value={0}>Beliebige Zeit</option>
-          <option value={15}>bis 15 min</option>
-          <option value={30}>bis 30 min</option>
-          <option value={45}>bis 45 min</option>
-        </select>
-        <label className="check">
-          <input type="checkbox" checked={onlyFav} onChange={(e) => setOnlyFav(e.target.checked)} /> Favoriten
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={onlyOwn} onChange={(e) => setOnlyOwn(e.target.checked)} /> Eigene &amp;
-          geänderte
-        </label>
+        <div className="filters__search">
+          <input
+            type="search"
+            placeholder="Name, Stichwort oder Zutat …"
+            aria-label="Rezepte durchsuchen"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn"
+            aria-expanded={showFilters}
+            aria-controls="rezept-filter"
+            onClick={() => setShowFilters((x) => !x)}
+          >
+            Filter{activeFilters ? ` (${activeFilters})` : ''}
+          </button>
+        </div>
+        {showFilters && (
+          <div id="rezept-filter" className="filters__more">
+            <select aria-label="Proteinquelle" value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">Alle Proteinquellen</option>
+              {Object.entries(CATEGORY_LABEL).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+            <select aria-label="Maximale Zeit" value={maxTime} onChange={(e) => setMaxTime(Number(e.target.value))}>
+              <option value={0}>Beliebige Zeit</option>
+              <option value={15}>bis 15 min</option>
+              <option value={30}>bis 30 min</option>
+              <option value={45}>bis 45 min</option>
+            </select>
+            <div className="chip-row">
+              <button type="button" className="chip" aria-pressed={onlyFav} onClick={() => setOnlyFav((x) => !x)}>
+                ★ Favoriten
+              </button>
+              <button type="button" className="chip" aria-pressed={onlyOwn} onClick={() => setOnlyOwn((x) => !x)}>
+                Eigene &amp; geänderte
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {list.length ? (
         <ul className="recipe-grid">
           {list.map((r) => {
-            const n = nutrients.get(r.id)!;
             return (
               <li key={r.id} className="card recipe-card">
                 <a href={href('rezepte', r.id)} className="recipe-card__link">
@@ -124,15 +138,7 @@ export function RecipesView() {
                   </span>
                 </a>
                 <span className="recipe-card__meta">
-                  {r.prepMinutes + r.cookMinutes} min ·{' '}
-                  {plates.length > 1
-                    ? plates
-                        .map(
-                          // n gilt pro Portion; wie im Plan kocht man für alle Personen und teilt nach Anteil
-                          (p) => `${p.person.name} ${formatNumber(n.kcal * plates.length * p.share)}`,
-                        )
-                        .join(' · ') + ' kcal'
-                    : `${formatNumber(n.kcal)} kcal · ${formatNumber(n.protein)} g Protein`}
+                  {r.prepMinutes + r.cookMinutes} min · {plateKcalText(kcal.get(r.id)!, plates)}
                 </span>
                 <span className="recipe-card__tags">
                   {r.category && <span className="pill pill--soft">{CATEGORY_LABEL[r.category]}</span>}

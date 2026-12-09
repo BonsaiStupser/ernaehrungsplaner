@@ -42,7 +42,7 @@ for (const person of DEFAULT_PERSONS) {
       for (const d of week.days) {
         const pd = d.persons.find((x) => x.personId === person.id)!;
         console.log(
-          `   ${d.date} ${Math.round(pd.nutrients.kcal)}/${pd.targets.kcal} kcal  P ${Math.round(pd.nutrients.protein)}/${pd.targets.protein}  Teller ${Math.round(pd.share * 100)} %${pd.limited ? '  BEGRENZT' : ''}`,
+          `   ${d.date} ${Math.round(pd.nutrients.kcal)}/${pd.targets.kcal} kcal  P ${Math.round(pd.nutrients.protein)}/${pd.targets.protein}  Teller ${Math.round(pd.share * 100)} %`,
         );
       }
     }

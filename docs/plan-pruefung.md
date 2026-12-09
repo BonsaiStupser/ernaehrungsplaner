@@ -33,7 +33,7 @@ Alle anderen Vitamine und Mineralstoffe liegen bei beiden deutlich über 100 % d
 
 ## Bewertung und Empfehlungen
 
-- **Portionen:** Gekocht wird immer das ganze Rezept. Jede Person bekommt einen Teller nach ihrem Kalorienbedarf (hier etwa 55 % / 45 %). Mit nur zwei oder drei Mahlzeiten am Tag liegt die Energie entsprechend niedriger; die Tagesbilanz im Wochenplan zeigt die Lücke.
+- **Portionen:** Gekocht wird immer das ganze Rezept. Zur Zeit dieser Prüfung bekam jede Person einen Teller nach ihrem Kalorienbedarf (hier etwa 55 % / 45 %); inzwischen gilt eine feste Aufteilung (Standard 50 % / 50 %), einstellbar unter „Personen“. Mit nur zwei oder drei Mahlzeiten am Tag liegt die Energie entsprechend niedriger; die Tagesbilanz im Wochenplan zeigt die Lücke.
 - **Protein:** Die Rezepte sind eiweißreich. Die Startwerte (1,0 g/kg) werden deutlich überschritten, was für gesunde Erwachsene unbedenklich ist.
 - **Salz:** Die Rezepte sind normal gesalzen. Der Natriumwert liegt damit über dem Orientierungswert der DGE (6 g Salz ≈ 2.400 mg Natrium). Die größten Quellen sind Jodsalz, Sojasauce, Brühe, Hüttenkäse, Brot und Käse.
 - **Vitamin D:** Im Winter ist der Bedarf über Lebensmittel nicht zu decken, auch nicht mit zwei Portionen Fettfisch pro Woche. Den Spiegel ärztlich bestimmen lassen und nach Absprache ergänzen.

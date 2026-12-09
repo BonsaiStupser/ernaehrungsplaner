@@ -1,14 +1,11 @@
 import { useMemo, useState } from 'react';
 import { MacroLine, NutrientTable } from '../components/NutrientTable';
-import { TipList } from '../components/TipList';
-import { Dialog, Empty, Field, NumberInput, Tabs } from '../components/ui';
+import { Dialog, Empty, NumberInput } from '../components/ui';
 import { formatAmount } from '../lib/format';
 import { WEEKDAYS, addDays, mondayOf, todayIso } from '../lib/dates';
 import { mustUseUp, noticeableLeftover, packFit } from '../lib/packs';
-import { SLOT_LABEL, computeDay, plateGuide, portionNutrients, type EntryResult } from '../lib/portions';
-import { formatNumber } from '../lib/nutrition';
+import { SLOT_LABEL, computeDay, plateKcalText, portionNutrients } from '../lib/portions';
 import { applyEntry, convertAmount, swapOptions } from '../lib/swap';
-import { recipeTips } from '../lib/tips';
 import { href, navigate } from '../router';
 import { useCatalog, useWeekPlan } from '../state/hooks';
 import { useStore } from '../state/store';
@@ -36,7 +33,6 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
   const inPlan = !!entry && entry.recipeId === id;
 
   const [swapIndex, setSwapIndex] = useState<number | null>(null);
-  const [personTab, setPersonTab] = useState(persons[0]?.id ?? '');
   const [done, setDone] = useState<Set<number>>(new Set());
   const [planning, setPlanning] = useState(false);
 
@@ -60,12 +56,11 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
   const result = day.entries.find((e) => e.slot === slot);
   const swapped = applyEntry(recipe, inPlan ? entry : undefined, catalog);
   const reference = portionNutrients(swapped, catalog);
-  const tips = recipeTips({ ...recipe, ingredients: swapped }, catalog);
-  const portionFor = (personId: string) => result?.portions.find((p) => p.personId === personId);
-  const eating = persons.filter((p) => portionFor(p.id));
-  const tabPerson = eating.find((p) => p.id === personTab) ?? eating[0];
-  const amountFor = (personId: string, i: number) => portionFor(personId)?.lines[i]?.amount ?? 0;
-  // Gekocht wird immer das ganze Rezept; die Spalten je Person zeigen nur, wie viel davon auf den Teller kommt.
+  const plates = (result?.portions ?? []).map((p) => ({
+    name: persons.find((x) => x.id === p.personId)?.name ?? 'Person',
+    share: p.share,
+  }));
+  // Gekocht wird immer das ganze Rezept
   const totalFor = (i: number) => result?.lines[i]?.amount ?? swapped[i].amount;
   // Rezepte gelten für RECIPE_SERVINGS Portionen; bei mehr oder weniger Personen wird umgerechnet
   const servings = persons.length || RECIPE_SERVINGS;
@@ -78,10 +73,6 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
     else amounts[key] = Math.round((total / scale) * 10) / 10;
     patchEntry(weekStart, dayIndex, slot, { amounts: Object.keys(amounts).length ? amounts : undefined });
   };
-  const showPlates = eating.length > 1;
-  const columns = 1 + (showPlates ? eating.length : 0);
-  const pct = (share: number) => `${Math.round(share * 100)} %`;
-  const shareText = eating.map((p) => `${p.name} ca. ${pct(portionFor(p.id)!.share)}`).join(', ');
   const isFav = favorites.includes(recipe.id);
 
   const doSwap = (toId: string) => {
@@ -146,48 +137,61 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
           </p>
           {inPlan && (
             <p className="callout">
-              Geplant für {WEEKDAYS[dayIndex]}, {SLOT_LABEL[slot]}. Gekocht wird das ganze Rezept
-              {showPlates ? `, aufgeteilt nach Kalorienbedarf: ${shareText}.` : '.'}
+              Geplant für {WEEKDAYS[dayIndex]}, {SLOT_LABEL[slot]}.
             </p>
           )}
         </div>
         <div className="toolbar">
-          <button type="button" className="btn" aria-pressed={isFav} onClick={() => toggleFavorite(recipe.id)}>
-            {isFav ? '★ Favorit' : '☆ Favorit'}
-          </button>
-          <a className="btn" href={href('rezepte', recipe.id, 'bearbeiten')}>
-            Bearbeiten
-          </a>
-          <a className="btn" href={`${href('rezepte', 'neu')}?kopie=${recipe.id}`}>
-            Kopie anlegen
-          </a>
-          {!inPlan && (
-            <button type="button" className="btn btn--primary" onClick={() => setPlanning(true)}>
-              Einplanen
+          <div className="btn-row btn-row--split">
+            {!inPlan && (
+              <button type="button" className="btn btn--primary" onClick={() => setPlanning(true)}>
+                Einplanen
+              </button>
+            )}
+            <a className="btn" href={href('rezepte', recipe.id, 'bearbeiten')}>
+              Bearbeiten
+            </a>
+            <button
+              type="button"
+              className="btn btn--icon"
+              aria-pressed={isFav}
+              aria-label="Favorit"
+              title={isFav ? 'Favorit entfernen' : 'Als Favorit merken'}
+              onClick={() => toggleFavorite(recipe.id)}
+            >
+              {isFav ? '★' : '☆'}
             </button>
-          )}
+            <details className="menu">
+              <summary className="btn btn--icon" aria-label="Weitere Aktionen">
+                ⋯
+              </summary>
+              <div className="menu__list">
+                <a href={`${href('rezepte', 'neu')}?kopie=${recipe.id}`}>Kopie anlegen</a>
+                {recipe.origin === 'eigen' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!confirm(`„${recipe.name}“ löschen?`)) return;
+                      deleteRecipe(recipe.id);
+                      navigate(href('rezepte'));
+                    }}
+                  >
+                    Rezept löschen
+                  </button>
+                )}
+              </div>
+            </details>
+          </div>
         </div>
       </header>
 
       {recipe.description && <p className="lead">{recipe.description}</p>}
 
-      {showPlates && result && (
-        <PlateBox
-          result={result}
-          names={new Map(eating.map((p) => [p.id, p.name]))}
-          cookedWeight={inPlan ? entry!.cookedWeight : undefined}
-          potWeight={inPlan ? entry!.potWeight : undefined}
-          onWeigh={inPlan ? (patch) => patchEntry(weekStart, dayIndex, slot, patch) : undefined}
-        />
-      )}
-
       <div className="recipe__layout">
         <section className="card" aria-labelledby="zutaten">
           <h2 id="zutaten">Zutaten</h2>
           <p className="muted small">
-            Mengen für {servings} Portionen – gekocht wird immer das ganze Rezept.
-            {showPlates &&
-              ` Die Spalten je Person zeigen ungefähr den Teller (nach Kalorienbedarf: ${shareText}).`}{' '}
+            Mengen für {servings} Portionen.{' '}
             {inPlan
               ? 'Mengen und Austausch gelten nur für diese Mahlzeit im Plan – z. B. wenn die Packung im Laden anders groß ist.'
               : 'Ein Austausch ändert das Rezept dauerhaft.'}
@@ -200,12 +204,6 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
                   <th scope="col" className="num">
                     {servings} Portionen
                   </th>
-                  {showPlates &&
-                    eating.map((p) => (
-                      <th key={p.id} scope="col" className="num">
-                        {p.name} <span className="muted">({pct(portionFor(p.id)!.share)})</span>
-                      </th>
-                    ))}
                   <th scope="col">
                     <span className="visually-hidden">Tauschen</span>
                   </th>
@@ -217,7 +215,7 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
                 return (
                   <tbody key={role}>
                     <tr className="group-row">
-                      <th scope="colgroup" colSpan={columns + 2}>
+                      <th scope="colgroup" colSpan={3}>
                         {ROLE_LABEL[role]}
                       </th>
                     </tr>
@@ -283,12 +281,6 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
                               </span>
                             )}
                           </td>
-                          {showPlates &&
-                            eating.map((p) => (
-                              <td key={p.id} className="num muted">
-                                {formatAmount(amountFor(p.id, i), ing)}
-                              </td>
-                            ))}
                           <td>
                             {!ing?.staple && (
                               <button
@@ -345,7 +337,7 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
         </section>
 
         <section className="card" aria-labelledby="naehrwerte">
-          <h2 id="naehrwerte">{tabPerson && showPlates ? 'Nährwerte pro Teller' : 'Nährwerte pro Portion'}</h2>
+          <h2 id="naehrwerte">Nährwerte pro Portion</h2>
           {rows.some((r) => r.ing?.partialNutrients) && (
             <p className="callout callout--warn small">
               Nicht alle Nährstoffe bekannt bei:{' '}
@@ -356,47 +348,16 @@ export function RecipeDetail({ id, query }: { id: string; query: URLSearchParams
               . Vitamine und Mineralstoffe fallen hier zu niedrig aus.
             </p>
           )}
-          {tabPerson && eating.length > 1 && (
-            <Tabs
-              label="Person"
-              value={tabPerson.id}
-              options={eating.map((p) => ({ value: p.id, label: p.name }))}
-              onChange={setPersonTab}
-            />
+          <p>
+            <MacroLine n={reference} />
+          </p>
+          {result && plates.length > 0 && (
+            <p className="muted small">Pro Teller: {plateKcalText(result.nutrients.kcal, plates)}</p>
           )}
-          {tabPerson ? (
-            <>
-              <p>
-                <MacroLine n={portionFor(tabPerson.id)!.nutrients} />
-              </p>
-              <NutrientTable values={portionFor(tabPerson.id)!.nutrients} compact />
-            </>
-          ) : (
-            <>
-              <p>
-                <MacroLine n={reference} />
-              </p>
-              <NutrientTable values={reference} compact />
-            </>
-          )}
-        </section>
-
-        <section className="card" aria-labelledby="bewertung">
-          <h2 id="bewertung">Einschätzung</h2>
-          <TipList tips={tips} catalog={catalog} />
-          {recipe.origin === 'eigen' && (
-            <button
-              type="button"
-              className="btn btn--danger btn--small"
-              onClick={() => {
-                if (!confirm(`„${recipe.name}“ löschen?`)) return;
-                deleteRecipe(recipe.id);
-                navigate(href('rezepte'));
-              }}
-            >
-              Rezept löschen
-            </button>
-          )}
+          <details>
+            <summary>Alle Nährstoffe</summary>
+            <NutrientTable values={reference} compact />
+          </details>
         </section>
       </div>
 
@@ -566,120 +527,5 @@ function PlanDialog({
       </div>
       {occupied && <p className="muted small">Dort ist bereits „{catalogName(occupied.recipeId)}“ eingeplant.</p>}
     </Dialog>
-  );
-}
-
-/** 5,5 → „5½“ */
-function halves(n: number): string {
-  const whole = Math.floor(n);
-  return n - whole >= 0.5 ? `${whole || ''}½` : String(whole);
-}
-
-/**
- * Teller anrichten: Wie viel vom fertigen Gericht bekommt jede Person? Ohne Waage als Faustregel in Kellen,
- * mit gewogenem Gericht in Gramm. Im Plan wird das Gewicht an der Mahlzeit gespeichert.
- */
-function PlateBox({
-  result,
-  names,
-  cookedWeight,
-  potWeight,
-  onWeigh,
-}: {
-  result: EntryResult;
-  names: Map<string, string>;
-  cookedWeight?: number;
-  potWeight?: number;
-  onWeigh?: (patch: { cookedWeight?: number; potWeight?: number }) => void;
-}) {
-  // Außerhalb des Plans nur vorübergehend (nicht gespeichert)
-  const [local, setLocal] = useState<{ cookedWeight?: number; potWeight?: number }>({});
-  const weights = onWeigh ? { cookedWeight, potWeight } : local;
-  const set = (patch: { cookedWeight?: number; potWeight?: number }) =>
-    onWeigh ? onWeigh(patch) : setLocal((l) => ({ ...l, ...patch }));
-  const net = weights.cookedWeight ? weights.cookedWeight - (weights.potWeight ?? 0) : undefined;
-  const guide = plateGuide(result, net && net > 0 ? net : undefined);
-
-  return (
-    <section className="card plate-box" aria-labelledby="teller">
-      <h2 id="teller">Teller anrichten</h2>
-      <p className="plate-box__rule">
-        Von 10 gleich großen Kellen bekommt{' '}
-        {guide.map((g, i) => (
-          <span key={g.personId}>
-            {i > 0 && (i === guide.length - 1 ? ' und ' : ', ')}
-            {names.get(g.personId)} <strong>{halves(g.ladles)}</strong>
-          </span>
-        ))}
-        .
-      </p>
-      <div className="plate-box__weigh">
-        <Field label="Fertiges Gericht gewogen">
-          {(id) => (
-            <NumberInput
-              id={id}
-              value={weights.cookedWeight}
-              min={0}
-              unit="g"
-              placeholder="z. B. 1450"
-              onChange={(v) => set({ cookedWeight: v || undefined })}
-              onClear={() => set({ cookedWeight: undefined })}
-            />
-          )}
-        </Field>
-        <Field label="davon Topf/Schüssel" hint="leer gewogen; leer lassen, wenn die Waage tariert war">
-          {(id) => (
-            <NumberInput
-              id={id}
-              value={weights.potWeight}
-              min={0}
-              unit="g"
-              placeholder="optional"
-              onChange={(v) => set({ potWeight: v || undefined })}
-              onClear={() => set({ potWeight: undefined })}
-            />
-          )}
-        </Field>
-      </div>
-      {net !== undefined && net <= 0 && (
-        <p className="callout callout--warn">Der Topf wiegt mehr als das Gericht – bitte Gewichte prüfen.</p>
-      )}
-      <table className="plate-box__table">
-        <thead>
-          <tr>
-            <th scope="col">Person</th>
-            <th scope="col" className="num">
-              Anteil
-            </th>
-            {guide[0]?.grams !== undefined && (
-              <th scope="col" className="num">
-                auf den Teller
-              </th>
-            )}
-            <th scope="col" className="num">
-              kcal
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {guide.map((g) => (
-            <tr key={g.personId}>
-              <th scope="row">{names.get(g.personId)}</th>
-              <td className="num">{Math.round(g.share * 100)} %</td>
-              {g.grams !== undefined && (
-                <td className="num">
-                  <strong>{formatNumber(g.grams)} g</strong>
-                </td>
-              )}
-              <td className="num">{formatNumber(g.kcal)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="muted small">
-        Die Anteile richten sich nach dem Kalorienbedarf und gelten für jedes Gericht des Tages. Im Wochenplan wird
-        genau so gerechnet.
-      </p>
-    </section>
   );
 }

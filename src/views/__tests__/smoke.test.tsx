@@ -2,10 +2,8 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BASE_PLAN_START } from '../../data/defaults';
 import { useStore } from '../../state/store';
-import { BuilderView } from '../BuilderView';
 import { DataView } from '../DataView';
 import { IngredientsView } from '../IngredientsView';
-import { MealPrepView } from '../MealPrepView';
 import { PantryView } from '../PantryView';
 import { PersonsView } from '../PersonsView';
 import { RecipeDetail } from '../RecipeDetail';
@@ -25,8 +23,6 @@ describe('Ansichten rendern ohne Fehler', () => {
     ['Wochenplan', () => <WeekView weekStart={BASE_PLAN_START} />, 'Wochenplan'],
     ['leere Woche', () => <WeekView weekStart="2027-03-01" />, 'wählen'],
     ['Einkauf', () => <ShoppingView weekStart={BASE_PLAN_START} />, 'Frischeinkauf'],
-    ['Meal Prep', () => <MealPrepView weekStart={BASE_PLAN_START} />, 'Komplett vorkochen'],
-    ['leere Meal-Prep-Woche', () => <MealPrepView weekStart="2027-03-01" />, 'noch nichts geplant'],
     ['Rezepte', () => <RecipesView />, 'Rezepte'],
     ['Rezept', () => <RecipeDetail id={recipeId} query={new URLSearchParams()} />, 'Zubereitung'],
     [
@@ -36,11 +32,10 @@ describe('Ansichten rendern ohne Fehler', () => {
     ],
     ['Editor', () => <RecipeEditor id={recipeId} />, 'Rezept bearbeiten'],
     ['Neues Rezept', () => <RecipeEditor />, 'Neues Rezept'],
-    ['Baukasten', () => <BuilderView />, 'Baukasten'],
     ['Vorrat', () => <PantryView />, 'Grundvorrat'],
-    ['Personen', () => <PersonsView />, 'Berechnete Ziele'],
+    ['Personen', () => <PersonsView />, 'Feste tägliche Extras'],
     ['Zutaten', () => <IngredientsView />, 'Zutaten'],
-    ['Daten', () => <DataView />, 'Sicherung'],
+    ['Daten', () => <DataView />, 'Sync zwischen Geräten'],
     [
       'Open Food Facts',
       () => <OffImportDialog onClose={() => {}} onImport={() => {}} onExisting={() => {}} />,

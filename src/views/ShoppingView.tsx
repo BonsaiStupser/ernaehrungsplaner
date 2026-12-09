@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Empty } from '../components/ui';
+import { Empty, Fold, PageHeader } from '../components/ui';
 import { formatAmount } from '../lib/format';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDays, formatLong, weekLabel } from '../lib/dates';
 import { formatEuro } from '../lib/nutrition';
 import { SLOT_LABEL } from '../lib/portions';
-import { buildPrepPlan, cookDayLookup } from '../lib/mealprep';
 import {
   SHOP_ORDER,
   TRIP_TIME_LABEL,
@@ -16,7 +15,7 @@ import {
 import { href } from '../router';
 import { useWeekResult } from '../state/hooks';
 import { useStore } from '../state/store';
-import { STORES, type PantryItem, type ShoppingSettings, type TripTime } from '../types';
+import type { PantryItem, TripTime } from '../types';
 
 const TRIP_TITLE = { haupt: 'Haupteinkauf', frisch: 'Frischeinkauf' };
 const TRIP_TEXT = {
@@ -37,12 +36,18 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
   const { setShopping, toggleChecked, clearChecked, addToPantry, toggleStaple } = useStore.getState();
   const [copied, setCopied] = useState(false);
 
-  // Vorgekochte Gerichte brauchen ihre Zutaten schon am Vorbereitungstag
-  const result = useMemo(() => {
-    const cookDay = cookDayLookup(buildPrepPlan(plan, week, catalog, settings));
-    return buildShopping(plan, week, catalog, pantry, staplesMissing, settings, cookDay);
-  }, [plan, week, catalog, pantry, staplesMissing, settings]);
-  const store = settings.store === 'günstigster' ? result.cheapestStore : settings.store;
+  const result = useMemo(
+    () => buildShopping(plan, week, catalog, pantry, staplesMissing, settings),
+    [plan, week, catalog, pantry, staplesMissing, settings],
+  );
+  const total = result.trips.reduce((a, t) => a + t.total.cost, 0);
+  const missingPrices = result.trips.reduce((a, t) => a + t.total.missingPrices, 0);
+  const tripSummary = [
+    `${dayName(settings.mainTripDay)}`,
+    settings.freshTripEnabled ? `${WEEKDAYS[settings.freshTripDay]}` : '',
+  ]
+    .filter(Boolean)
+    .join(' + ');
   const planned = plan.days.some((d) => Object.keys(d).length);
 
   const checkKey = (line: ShoppingLine) => `${weekStart}|${line.key}`;
@@ -51,7 +56,7 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
     const bought = trip.lines.filter((l) => l.toBuy > 0);
     if (!confirm(`${bought.length} Posten als eingekauft in den Vorrat übernehmen?`)) return;
     const items: PantryItem[] = bought.map((l) => {
-      const pack = chosenPack(l, settings.store);
+      const pack = chosenPack(l);
       const amount = pack ? pack.count * pack.packAmount : l.toBuy;
       return {
         ingredientId: l.ingredient.id,
@@ -74,7 +79,7 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
           cat = l.ingredient.shop;
           out.push(`– ${cat}`);
         }
-        const p = chosenPack(l, settings.store);
+        const p = chosenPack(l);
         out.push(
           `[ ] ${l.ingredient.name}: ${formatAmount(l.toBuy, l.ingredient)}${p ? ` (${p.count}× ${formatAmount(p.packAmount)})` : ''}`,
         );
@@ -92,52 +97,41 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
 
   return (
     <div className="page">
-      <header className="page__header">
-        <div>
-          <h1>Einkaufsliste</h1>
-          <nav className="week-nav" aria-label="Woche wechseln">
-            <a className="btn btn--icon" href={href('einkauf', addDays(weekStart, -7))} aria-label="Vorherige Woche">
-              ‹
-            </a>
-            <span className="week-nav__label" aria-live="polite">
-              {weekLabel(weekStart)}
-            </span>
-            <a className="btn btn--icon" href={href('einkauf', addDays(weekStart, 7))} aria-label="Nächste Woche">
-              ›
-            </a>
-          </nav>
-        </div>
-        <div className="toolbar">
-          <button type="button" className="btn" onClick={copy} disabled={!planned}>
-            {copied ? 'Kopiert ✓' : 'Als Text kopieren'}
-          </button>
-          <button type="button" className="btn" onClick={() => window.print()} disabled={!planned}>
-            Drucken
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        title="Einkaufsliste"
+        info={
+          <p>
+            Haupteinkauf für alles Haltbare und Frisches der ersten Tage, Frischeinkauf für die zweite Wochenhälfte.
+            Vorrat wird angerechnet, Grundvorrat (Salz, Öl …) nur, wenn er unter „Vorrat“ als leer markiert ist. Preise
+            sind Richtwerte: je Zutat der günstigste übliche Preis.
+          </p>
+        }
+        actions={
+          <>
+            <button type="button" className="btn" onClick={copy} disabled={!planned}>
+              {copied ? 'Kopiert ✓' : 'Als Text kopieren'}
+            </button>
+            <button type="button" className="btn hide-phone" onClick={() => window.print()} disabled={!planned}>
+              Drucken
+            </button>
+          </>
+        }
+      >
+        <nav className="week-nav" aria-label="Woche wechseln">
+          <a className="btn btn--icon" href={href('einkauf', addDays(weekStart, -7))} aria-label="Vorherige Woche">
+            ‹
+          </a>
+          <span className="week-nav__label" aria-live="polite">
+            {weekLabel(weekStart)}
+          </span>
+          <a className="btn btn--icon" href={href('einkauf', addDays(weekStart, 7))} aria-label="Nächste Woche">
+            ›
+          </a>
+        </nav>
+      </PageHeader>
 
-      <details className="card no-print">
-        <summary>Einkaufstage &amp; Markt</summary>
-        <div className="form-grid mt">
-          <label>
-            Markt
-            <select
-              value={settings.store}
-              onChange={(e) =>
-                setShopping({
-                  store: e.target.value as ShoppingSettings['store'],
-                })
-              }
-            >
-              <option value="günstigster">günstigster Markt</option>
-              {STORES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
+      <Fold title="Einkaufstage" summary={tripSummary} className="card no-print" level={2}>
+        <div className="form-grid">
           <label>
             Haupteinkauf
             <select value={settings.mainTripDay} onChange={(e) => setShopping({ mainTripDay: Number(e.target.value) })}>
@@ -186,14 +180,10 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
           )}
         </div>
         <p className="muted small">
-          Sonntags sind die Läden zu; vorgekocht wird nach einem Samstagseinkauf trotzdem am Sonntag. Eine Zutat landet
-          im Frischeinkauf, wenn sie nach dem Frischeinkauf gebraucht wird und bis dahin ihre Haltbarkeit überschreiten
-          würde. Mit der Uhrzeit zählt z. B. das Mittagessen am Einkaufstag noch zum vorherigen Einkauf, wenn erst vor
-          dem Abendessen eingekauft wird; das Frühstück liegt immer davor, der Snack zwischen Mittag- und Abendessen.
-          Vorrat wird zuerst angerechnet (zuerst ablaufend zuerst), Grundvorrat wie Salz und Öl nur, wenn er unter
-          „Vorrat“ als leer markiert ist.
+          Sonntags sind die Läden zu. Eine Zutat kommt in den Frischeinkauf, wenn sie bis zu ihrem Kochtag sonst zu alt
+          wäre. Mahlzeiten vor der Einkaufszeit zählen zum vorherigen Einkauf.
         </p>
-      </details>
+      </Fold>
 
       {!planned ? (
         <Empty>
@@ -201,22 +191,10 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
         </Empty>
       ) : (
         <>
-          <section className="card cost-summary no-print" aria-label="Kosten">
-            {STORES.map((s) => {
-              const total = result.trips.reduce((a, t) => a + t.totals[s].cost, 0);
-              const missing = result.trips.reduce((a, t) => a + t.totals[s].missingPrices, 0);
-              return (
-                <div key={s} className={s === store ? 'cost cost--active' : 'cost'}>
-                  <span className="cost__store">
-                    {s}
-                    {s === result.cheapestStore && <span className="pill">günstigster</span>}
-                  </span>
-                  <span className="cost__value">{formatEuro(total)}</span>
-                  {missing > 0 && <span className="muted small">{missing} ohne Preis</span>}
-                </div>
-              );
-            })}
-          </section>
+          <p className="shop-total no-print">
+            Woche gesamt ca. <strong>{formatEuro(total)}</strong>
+            {missingPrices > 0 && <span className="muted small"> · {missingPrices} ohne Preis</span>}
+          </p>
 
           <div className="trips">
             {result.trips.map((trip) => (
@@ -234,10 +212,7 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
                       <span className="no-print"> · {TRIP_TEXT[trip.trip]}</span>
                     </p>
                   </div>
-                  <p className="trip__total">
-                    {store ? formatEuro(trip.totals[store].cost) : ''}
-                    <span className="muted small"> {store}</span>
-                  </p>
+                  <p className="trip__total">{formatEuro(trip.total.cost)}</p>
                 </header>
                 {trip.lines.length === 0 && (trip.trip !== 'haupt' || !result.staples.length) ? (
                   <Empty>Nichts zu kaufen.</Empty>
@@ -255,7 +230,6 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
                                 <ShopItem
                                   key={l.key}
                                   line={l}
-                                  store={settings.store}
                                   checked={!!checked[checkKey(l)]}
                                   onToggle={() => toggleChecked(checkKey(l))}
                                   weekStart={weekStart}
@@ -288,8 +262,13 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
                         </div>
                       )}
                     </div>
-                    <button type="button" className="btn btn--primary no-print" onClick={() => markBought(trip)}>
-                      Eingekauft – in den Vorrat übernehmen
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--block no-print"
+                      onClick={() => markBought(trip)}
+                      title="Alles aus diesem Einkauf in den Vorrat übernehmen"
+                    >
+                      Eingekauft → Vorrat
                     </button>
                   </>
                 )}
@@ -304,25 +283,21 @@ export function ShoppingView({ weekStart }: { weekStart: string }) {
 
 function ShopItem({
   line,
-  store,
   checked,
   onToggle,
   catalogName,
 }: {
   line: ShoppingLine;
-  store: ShoppingSettings['store'];
   checked: boolean;
   onToggle: () => void;
   weekStart: string;
   catalogName: (id: string) => string;
 }) {
-  const pack = chosenPack(line, store);
+  const pack = chosenPack(line);
   const covered = line.toBuy <= 0;
   const byDay = new Map<string, number>();
   for (const u of line.uses) {
-    const k =
-      `${WEEKDAYS_SHORT[u.dayIndex]} ${SLOT_LABEL[u.slot]}: ${catalogName(u.recipeId)}` +
-      (u.cookDay !== u.dayIndex ? ` (vorgekocht am ${dayName(u.cookDay)})` : '');
+    const k = `${WEEKDAYS_SHORT[u.dayIndex]} ${SLOT_LABEL[u.slot]}: ${catalogName(u.recipeId)}`;
     byDay.set(k, (byDay.get(k) ?? 0) + u.amount);
   }
   return (
@@ -338,11 +313,7 @@ function ShopItem({
             <span className="shop-item__pack">
               {' '}
               · {pack.count}× {formatAmount(pack.packAmount)}
-              <span className="shop-item__price">
-                {' '}
-                · {formatEuro(pack.cost)}
-                {store === 'günstigster' ? ` (${pack.store})` : ''}
-              </span>
+              <span className="shop-item__price"> · {formatEuro(pack.cost)}</span>
             </span>
           )}
         </span>

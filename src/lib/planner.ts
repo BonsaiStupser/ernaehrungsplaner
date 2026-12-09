@@ -1,18 +1,6 @@
-import type {
-  DayPlan,
-  MealType,
-  PantryItem,
-  Person,
-  PlanEntry,
-  ProteinCategory,
-  Recipe,
-  Slot,
-  WeekPlan,
-} from '../types';
+import type { DayPlan, MealType, PlanEntry, ProteinCategory, Recipe, Slot, WeekPlan } from '../types';
 import { SLOTS } from '../types';
 import type { Catalog } from './catalog';
-import { addDays, daysBetween } from './dates';
-import { computeDay, ingredientsNutrients } from './portions';
 
 /** Wochenziel je Proteinkategorie der Hauptgerichte (14 pro Woche), angelehnt an den Ausgangsplan. */
 export const CATEGORY_GOALS: Record<ProteinCategory, { min: number; max: number; label: string }> = {
@@ -38,7 +26,7 @@ export function fitsSlot(recipe: Recipe, slot: Slot): boolean {
   return SLOT_MEALS[slot].includes(recipe.mealType);
 }
 
-/** Standard für „Automatisch füllen“: Mittag- und Abendessen. */
+/** Standard für „Vorschlagen“: Mittag- und Abendessen. */
 export const DEFAULT_FILL_SLOTS: Slot[] = ['mittag', 'abend'];
 
 /** Einfacher, reproduzierbarer Zufallsgenerator (mulberry32). */
@@ -55,13 +43,9 @@ export function seededRandom(seed: number): () => number {
 
 export interface PlannerContext {
   catalog: Catalog;
-  persons: Person[];
-  pantry: PantryItem[];
   /** Rezept-IDs der vorherigen Wochen (jüngste zuerst) */
   recentWeeks: string[][];
   hiddenRecipes: string[];
-  favorites: string[];
-  today: string;
 }
 
 export interface Suggestion {
@@ -85,7 +69,11 @@ function recipesInPlan(plan: WeekPlan): string[] {
   return plan.days.flatMap((d) => SLOTS.map((s) => d[s]?.recipeId).filter((x): x is string => !!x));
 }
 
-/** Bewertet ein Rezept für einen bestimmten Platz im Plan und begründet die Bewertung. */
+/**
+ * Bewertet ein Rezept für einen Platz im Plan – nur nach Abwechslung: nicht zweimal in der Woche, nicht in den
+ * letzten Wochen, Proteinquellen nach Wochenziel und mittags nicht dieselbe wie abends. Etwas Zufall sorgt dafür,
+ * dass „Alles neu vorschlagen“ andere Pläne liefert.
+ */
 export function scoreRecipe(
   recipe: Recipe,
   plan: WeekPlan,
@@ -93,21 +81,15 @@ export function scoreRecipe(
   slot: Slot,
   ctx: PlannerContext,
   rand: () => number,
-  energy?: { ideal: number; scale: number },
 ): Suggestion {
   const reasons: string[] = [];
   let score = rand() * 1.5;
   const day: DayPlan = plan.days[dayIndex] ?? {};
-  const inWeek = recipesInPlan(plan);
 
-  if (inWeek.includes(recipe.id)) score -= 6;
+  if (recipesInPlan(plan).includes(recipe.id)) score -= 6;
   ctx.recentWeeks.forEach((ids, i) => {
     if (ids.includes(recipe.id)) score -= 2 / (i + 1);
   });
-  if (ctx.favorites.includes(recipe.id)) {
-    score += 1;
-    reasons.push('Favorit');
-  }
 
   if (SLOT_MEALS[slot].includes('hauptgericht') && recipe.category) {
     const counts = categoryCounts(plan, ctx.catalog);
@@ -124,78 +106,7 @@ export function scoreRecipe(
     if (otherCat && otherCat === recipe.category) score -= 2.5;
   }
 
-  // Vorrat nutzen – besonders, was bald abläuft
-  const date = addDays(plan.weekStart, dayIndex);
-  const pantryHits: string[] = [];
-  for (const ri of recipe.ingredients) {
-    const ing = ctx.catalog.ingredients.get(ri.ingredientId);
-    if (!ing || ing.staple) continue;
-    const item = ctx.pantry.find((p) => p.ingredientId === ri.ingredientId && p.amount >= ri.amount * 0.5);
-    if (!item) continue;
-    const soon = item.expires ? daysBetween(date, item.expires) : 99;
-    if (item.expires && soon < 0) continue;
-    score += soon <= 3 ? 2 : 0.8;
-    pantryHits.push(ing.name + (soon <= 3 ? ' (läuft bald ab)' : ''));
-  }
-  if (pantryHits.length) reasons.push(`nutzt Vorrat: ${pantryHits.slice(0, 3).join(', ')}`);
-
-  // Verderbliche Zutaten teilen, die diese Woche ohnehin gekauft werden → weniger Reste
-  const weekIngredients = new Set(
-    inWeek.flatMap((id) => ctx.catalog.recipes.get(id)?.ingredients.map((i) => i.ingredientId) ?? []),
-  );
-  const shared = recipe.ingredients
-    .map((ri) => ctx.catalog.ingredients.get(ri.ingredientId))
-    .filter((ing) => ing && !ing.staple && ing.shelfDays <= 10 && weekIngredients.has(ing.id));
-  if (shared.length) {
-    score += Math.min(2, shared.length * 0.5);
-    reasons.push(
-      `verwertet Reste von ${shared
-        .slice(0, 2)
-        .map((i) => i!.name)
-        .join(', ')}`,
-    );
-  }
-
-  // Werktags mittags lieber schnell
-  const total = recipe.prepMinutes + recipe.cookMinutes;
-  if (slot === 'mittag' && dayIndex < 5) {
-    if (total <= 30 || recipe.tags.includes('meal-prep') || recipe.tags.includes('mitnehmen')) {
-      score += 0.7;
-      reasons.push(total <= 30 ? `schnell (${total} min)` : 'gut vorzubereiten');
-    } else if (total > 60) score -= 1.5;
-  }
-  if (dayIndex >= 5 && recipe.tags.includes('wochenende')) score += 0.6;
-
-  // Kalorien: Das Gericht soll die Lücke zum Tagesziel füllen (beide Personen zusammen)
-  if (energy && energy.ideal > 0) {
-    const kcal = ingredientsNutrients(recipe.ingredients, ctx.catalog).kcal * energy.scale;
-    const off = Math.abs(kcal - energy.ideal) / energy.ideal;
-    score += Math.max(-1.5, 1.2 - off * 3);
-    if (off < 0.15) reasons.push('passt zum Kalorienbedarf des Tages');
-  }
-
   return { recipe, score, reasons };
-}
-
-/**
- * Wie viele kcal das Gericht in diesem Platz ideal hätte: Lücke zwischen Tagesziel (alle Personen, ohne feste
- * Extras) und den übrigen geplanten Mahlzeiten, verteilt auf die noch freien Hauptmahlzeiten bzw. den Snack.
- */
-export function energyGap(
-  plan: WeekPlan,
-  dayIndex: number,
-  slot: Slot,
-  ctx: PlannerContext,
-): { ideal: number; scale: number } | undefined {
-  if (!ctx.persons.length) return undefined;
-  const day: DayPlan = { ...(plan.days[dayIndex] ?? {}) };
-  delete day[slot];
-  const result = computeDay(day, addDays(plan.weekStart, dayIndex), ctx.persons, ctx.catalog);
-  const gap = result.persons.reduce((s, p) => s + Math.max(0, p.goalKcal - p.nutrients.kcal), 0);
-  const isMain = slot === 'mittag' || slot === 'abend';
-  const openMains = (['mittag', 'abend'] as const).filter((s) => s === slot || !day[s]).length;
-  const ideal = isMain ? gap / Math.max(1, openMains) : Math.min(gap, 400 * ctx.persons.length);
-  return { ideal, scale: ctx.persons.length / 2 };
 }
 
 export function suggestionsFor(
@@ -207,11 +118,10 @@ export function suggestionsFor(
   seed = 1,
 ): Suggestion[] {
   const rand = seededRandom(seed + dayIndex * 31 + SLOTS.indexOf(slot) * 7);
-  const energy = energyGap(plan, dayIndex, slot, ctx);
   const scored: Suggestion[] = [];
   for (const recipe of ctx.catalog.recipes.values()) {
     if (!fitsSlot(recipe, slot) || ctx.hiddenRecipes.includes(recipe.id)) continue;
-    scored.push(scoreRecipe(recipe, plan, dayIndex, slot, ctx, rand, energy));
+    scored.push(scoreRecipe(recipe, plan, dayIndex, slot, ctx, rand));
   }
   return scored.sort((a, b) => b.score - a.score).slice(0, limit);
 }

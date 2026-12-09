@@ -6,6 +6,7 @@ import '@fontsource-variable/source-serif-4/opsz.css';
 import '@fontsource-variable/source-serif-4/opsz-italic.css';
 import App from './App.tsx';
 import './index.css';
+import { startSync } from './state/sync';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -18,3 +19,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js'));
 }
 void navigator.storage?.persist?.();
+// Gemeinsamer Stand mit dem zweiten Handy (nur wenn unter „Daten“ eingerichtet)
+startSync();

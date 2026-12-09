@@ -122,7 +122,6 @@
     "cookMinutes": 0,
     "difficulty": 1,
     "tags": [
-      "meal-prep",
       "vegetarisch"
     ],
     "ingredients": [
@@ -163,7 +162,7 @@
       "Verschlossen mindestens 6 Stunden (über Nacht) in den Kühlschrank stellen.",
       "Morgens umrühren; ist es zu fest, einen Schuss Milch ergänzen."
     ],
-    "tips": "Hält sich 2 Tage im Kühlschrank – ideal zum Vorbereiten am Meal-Prep-Tag.",
+    "tips": "Hält sich 2 Tage im Kühlschrank – ideal zum Vorbereiten.",
     "origin": "basis"
   },
   {
@@ -434,7 +433,6 @@
     "cookMinutes": 0,
     "difficulty": 1,
     "tags": [
-      "meal-prep",
       "vegetarisch"
     ],
     "ingredients": [
@@ -966,7 +964,6 @@
     "cookMinutes": 0,
     "difficulty": 1,
     "tags": [
-      "meal-prep",
       "vegetarisch"
     ],
     "ingredients": [
@@ -1016,7 +1013,6 @@
     "cookMinutes": 0,
     "difficulty": 1,
     "tags": [
-      "meal-prep",
       "vegetarisch"
     ],
     "ingredients": [
@@ -1077,7 +1073,6 @@
     "cookMinutes": 20,
     "difficulty": 1,
     "tags": [
-      "meal-prep",
       "vegetarisch"
     ],
     "ingredients": [
@@ -1302,7 +1297,6 @@
     "cookMinutes": 22,
     "difficulty": 1,
     "tags": [
-      "meal-prep",
       "vegetarisch"
     ],
     "ingredients": [
@@ -1359,7 +1353,7 @@
       "Masse auf die Mulden verteilen (zu ¾ füllen) und 18–20 Minuten backen, bis sie aufgegangen und fest sind.",
       "Mit einer Scheibe Vollkornbrot und einem Apfel servieren."
     ],
-    "tips": "Am Meal-Prep-Tag backen: Die Muffins halten 4 Tage im Kühlschrank und lassen sich einfrieren.",
+    "tips": "Gut vorzubereiten: Die Muffins halten 4 Tage im Kühlschrank und lassen sich einfrieren.",
     "origin": "basis"
   },
   {
@@ -1370,7 +1364,6 @@
     "cookMinutes": 0,
     "difficulty": 1,
     "tags": [
-      "meal-prep",
       "vegetarisch"
     ],
     "ingredients": [
@@ -1673,8 +1666,7 @@
     "cookMinutes": 30,
     "difficulty": 1,
     "tags": [
-      "pfanne",
-      "meal-prep"
+      "pfanne"
     ],
     "ingredients": [
       {
@@ -1826,7 +1818,6 @@
     "cookMinutes": 35,
     "difficulty": 1,
     "tags": [
-      "meal-prep",
       "einfrieren"
     ],
     "ingredients": [
@@ -1931,8 +1922,7 @@
     "cookMinutes": 25,
     "difficulty": 1,
     "tags": [
-      "vegetarisch",
-      "meal-prep"
+      "vegetarisch"
     ],
     "ingredients": [
       {
@@ -2203,7 +2193,6 @@
     "cookMinutes": 30,
     "difficulty": 1,
     "tags": [
-      "meal-prep",
       "einfrieren"
     ],
     "ingredients": [
@@ -2732,7 +2721,6 @@
     "difficulty": 1,
     "tags": [
       "vegetarisch",
-      "meal-prep",
       "einfrieren"
     ],
     "ingredients": [
@@ -3085,8 +3073,7 @@
     "cookMinutes": 25,
     "difficulty": 1,
     "tags": [
-      "bowl",
-      "meal-prep"
+      "bowl"
     ],
     "ingredients": [
       {
@@ -3548,7 +3535,6 @@
     "difficulty": 2,
     "tags": [
       "schmoren",
-      "meal-prep",
       "einfrieren"
     ],
     "ingredients": [
@@ -3984,7 +3970,6 @@
     "difficulty": 1,
     "tags": [
       "suppe",
-      "meal-prep",
       "einfrieren"
     ],
     "ingredients": [
@@ -4152,8 +4137,7 @@
     "difficulty": 1,
     "tags": [
       "salat",
-      "mitnehmen",
-      "meal-prep"
+      "mitnehmen"
     ],
     "ingredients": [
       {
@@ -4410,8 +4394,7 @@
     "difficulty": 1,
     "tags": [
       "vegetarisch",
-      "bowl",
-      "meal-prep"
+      "bowl"
     ],
     "ingredients": [
       {
@@ -4493,9 +4476,7 @@
     "prepMinutes": 20,
     "cookMinutes": 30,
     "difficulty": 1,
-    "tags": [
-      "meal-prep"
-    ],
+    "tags": [],
     "ingredients": [
       {
         "ingredientId": "putenbrust",
@@ -4668,7 +4649,6 @@
     "tags": [
       "vegetarisch",
       "suppe",
-      "meal-prep",
       "einfrieren"
     ],
     "ingredients": [
@@ -5391,8 +5371,7 @@
     "cookMinutes": 35,
     "difficulty": 2,
     "tags": [
-      "pfanne",
-      "meal-prep"
+      "pfanne"
     ],
     "ingredients": [
       {
@@ -6846,8 +6825,7 @@
     "cookMinutes": 9,
     "difficulty": 1,
     "tags": [
-      "vegetarisch",
-      "meal-prep"
+      "vegetarisch"
     ],
     "ingredients": [
       {
@@ -6886,7 +6864,7 @@
       "Paprika in Streifen schneiden.",
       "Hüttenkäse mit Schnittlauch und Pfeffer verrühren und als Dip zu Eiern und Paprika servieren."
     ],
-    "tips": "Am Meal-Prep-Tag gleich 6–8 Eier kochen – sie halten ungeschält eine Woche im Kühlschrank.",
+    "tips": "Gleich 6–8 Eier auf Vorrat kochen – sie halten ungeschält eine Woche im Kühlschrank.",
     "origin": "basis"
   },
   {
@@ -7189,8 +7167,7 @@
     "cookMinutes": 25,
     "difficulty": 1,
     "tags": [
-      "vegetarisch",
-      "meal-prep"
+      "vegetarisch"
     ],
     "ingredients": [
       {
@@ -7319,8 +7296,7 @@
     "cookMinutes": 9,
     "difficulty": 1,
     "tags": [
-      "vegetarisch",
-      "meal-prep"
+      "vegetarisch"
     ],
     "ingredients": [
       {
@@ -7616,8 +7592,7 @@
     "cookMinutes": 9,
     "difficulty": 1,
     "tags": [
-      "vegetarisch",
-      "meal-prep"
+      "vegetarisch"
     ],
     "ingredients": [
       {

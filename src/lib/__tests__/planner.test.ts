@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { autoFill, canMove, categoryCounts, emptyWeek, energyGap, fitsSlot, suggestionsFor } from '../planner';
+import { autoFill, canMove, categoryCounts, emptyWeek, fitsSlot, suggestionsFor } from '../planner';
 import { applySwaps, convertAmount, swapOptions } from '../swap';
-import { buildRecipeFromKit } from '../builder';
-import { catalog, persons } from './fixtures';
+import { catalog } from './fixtures';
 import { SLOTS } from '../../types';
 
-const ctx = { catalog, persons, pantry: [], recentWeeks: [], hiddenRecipes: [], favorites: [], today: '2026-12-04' };
+const ctx = { catalog, recentWeeks: [], hiddenRecipes: [] };
 
 describe('Automatische Planung', () => {
   it('füllt standardmäßig Mittag und Abend ohne doppelte Hauptgerichte', () => {
@@ -48,12 +47,19 @@ describe('Automatische Planung', () => {
     expect(plan.days[0].snack!.recipeId).toBe(snack);
   });
 
-  it('wählt Snacks passend zur Kalorienlücke des Tages', () => {
-    const start = autoFill(emptyWeek('2026-12-07'), ctx, 42);
-    const gap = energyGap(start, 0, 'snack', ctx)!;
-    expect(gap.ideal).toBeGreaterThanOrEqual(0);
-    const [best] = suggestionsFor(start, 0, 'snack', ctx, 1, 42);
-    expect(fitsSlot(best.recipe, 'snack')).toBe(true);
+  it('meidet Rezepte der letzten Wochen', () => {
+    const first = autoFill(emptyWeek('2026-12-07'), ctx, 42);
+    const ids = first.days.flatMap((d) => Object.values(d).map((e) => e!.recipeId));
+    const next = autoFill(emptyWeek('2026-12-14'), { ...ctx, recentWeeks: [ids] }, 42);
+    const repeated = next.days
+      .flatMap((d) => Object.values(d).map((e) => e!.recipeId))
+      .filter((id) => ids.includes(id));
+    expect(repeated.length).toBeLessThanOrEqual(2);
+  });
+
+  it('begründet Vorschläge mit fehlenden Proteinquellen', () => {
+    const [best] = suggestionsFor(emptyWeek('2026-12-07'), 0, 'abend', ctx, 1, 1);
+    expect(best.reasons.join(' ')).toMatch(/fehlt diese Woche noch/);
   });
 
   it('ersetzt gesperrte Einträge nicht', () => {
@@ -62,18 +68,6 @@ describe('Automatische Planung', () => {
     start.days[2].abend = { recipeId: locked, locked: true };
     const plan = autoFill(start, ctx, 7, true);
     expect(plan.days[2].abend!.recipeId).toBe(locked);
-  });
-
-  it('bevorzugt Rezepte mit bald ablaufendem Vorrat', () => {
-    const plan = autoFill(
-      emptyWeek('2026-12-07'),
-      { ...ctx, pantry: [{ ingredientId: 'tofu', amount: 400, expires: '2026-12-08' }] },
-      3,
-    );
-    const uses = plan.days
-      .flatMap((d) => Object.values(d).map((e) => catalog.recipes.get(e!.recipeId)!))
-      .filter((r) => r.ingredients.some((i) => i.ingredientId === 'tofu'));
-    expect(uses.length).toBeGreaterThan(0);
   });
 });
 
@@ -120,29 +114,5 @@ describe('Zutatentausch', () => {
     const swapped = applySwaps(recipe, [{ from: 'haehnchenbrust', to: opts[0].ingredient.id }], catalog);
     expect(swapped.some((i) => i.ingredientId === opts[0].ingredient.id)).toBe(true);
     expect(swapped.some((i) => i.ingredientId === 'haehnchenbrust')).toBe(false);
-  });
-});
-
-describe('Baukasten', () => {
-  it('erzeugt ein vollständiges Rezept mit Rollen und Schritten', () => {
-    const r = buildRecipeFromKit(
-      {
-        mealType: 'hauptgericht',
-        method: 'pfanne',
-        flavor: 'asiatisch',
-        protein: ['haehnchenbrust'],
-        carb: ['basmati'],
-        veg: ['brokkoli', 'paprika'],
-        fat: ['rapsoel'],
-      },
-      catalog,
-    );
-    expect(r.category).toBe('gefluegel');
-    expect(r.steps.length).toBeGreaterThanOrEqual(4);
-    for (const role of ['protein', 'carb', 'veg', 'fat', 'extra'])
-      expect(
-        r.ingredients.some((i) => i.role === role),
-        role,
-      ).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildBasePlan } from '../../data/basePlan';
 import { addDays } from '../dates';
-import { computeDay, computeWeek, plateGuide, plateShares } from '../portions';
+import { computeDay, computeWeek, plateKcalText, plateShares } from '../portions';
 import { catalog, persons } from './fixtures';
 
 const plan = buildBasePlan('2026-12-07', addDays)[0];
@@ -30,11 +30,21 @@ describe('Portionierung mit festen Rezeptmengen', () => {
     }
   });
 
-  it('gibt der Person mit höherem Energiebedarf den größeren Teller', () => {
+  it('teilt ohne Einstellung gleich auf, auch bei unterschiedlichem Bedarf', () => {
     const day = computeDay(plan.days[0], '2026-12-07', persons, catalog);
     const [a, b] = day.persons;
     expect(a.targets.kcal).toBeGreaterThan(b.targets.kcal);
-    expect(a.share).toBeGreaterThan(b.share);
+    expect(a.share).toBe(0.5);
+    expect(b.share).toBe(0.5);
+  });
+
+  it('übernimmt die eingestellte Aufteilung', () => {
+    const split = [
+      { ...persons[0], plateShare: 60 },
+      { ...persons[1], plateShare: 40 },
+    ];
+    const day = computeDay(plan.days[0], '2026-12-07', split, catalog);
+    expect(day.persons.map((p) => p.share)).toEqual([0.6, 0.4]);
   });
 
   it('misst auch bei 2–3 Mahlzeiten am vollen Tagesziel', () => {
@@ -76,45 +86,29 @@ describe('Portionierung mit festen Rezeptmengen', () => {
 });
 
 describe('Telleranteile', () => {
-  it('verteilt nach Bedarf, auf 5 % gerundet und begrenzt', () => {
-    expect(plateShares([2000, 2000]).shares).toEqual([0.5, 0.5]);
-    expect(plateShares([2400, 1600]).shares).toEqual([0.6, 0.4]);
-    const extreme = plateShares([3000, 1000]);
-    expect(extreme.shares).toEqual([0.65, 0.35]);
-    expect(extreme.limited).toEqual([true, true]);
-    expect(plateShares([1800]).shares).toEqual([1]);
-    const s3 = plateShares([2000, 1800, 1500]).shares;
+  it('normiert die eingestellten Anteile', () => {
+    expect(plateShares([{}, {}])).toEqual([0.5, 0.5]);
+    expect(plateShares([{ plateShare: 60 }, { plateShare: 40 }])).toEqual([0.6, 0.4]);
+    expect(plateShares([{ plateShare: 3 }, { plateShare: 1 }])).toEqual([0.75, 0.25]);
+    expect(plateShares([{ plateShare: 50 }])).toEqual([1]);
+    expect(plateShares([])).toEqual([]);
+    const s3 = plateShares([{}, {}, { plateShare: 0 }]);
     expect(s3.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
   });
-});
 
-describe('Teller anrichten', () => {
-  const entry = () => computeDay(plan.days[0], '2026-12-07', persons, catalog).entries[0];
-
-  it('ohne Waage: Anteil, kcal und Faustregel in Kellen', () => {
-    const e = entry();
-    const guide = plateGuide(e);
-    expect(guide.map((g) => g.share)).toEqual(e.portions.map((p) => p.share));
-    expect(guide.map((g) => g.kcal)).toEqual(e.portions.map((p) => p.nutrients.kcal));
-    expect(guide.every((g) => g.grams === undefined)).toBe(true);
-    expect(guide.reduce((s, g) => s + g.ladles, 0)).toBe(10);
-    expect(guide.every((g) => Number.isInteger(g.ladles * 2))).toBe(true);
-  });
-
-  it('mit gewogenem Gericht: Gramm je Teller, auf 5 g gerundet, Summe genau das Gewicht', () => {
-    const e = entry();
-    const guide = plateGuide(e, 1453);
-    expect(guide.reduce((s, g) => s + g.grams!, 0)).toBe(1453);
-    expect(guide[0].grams! % 5).toBe(0);
-    expect(guide[0].grams!).toBeCloseTo(1453 * guide[0].share, -1);
-  });
-
-  it('eine Person bekommt alles', () => {
-    const day = computeDay(plan.days[0], '2026-12-07', [persons[0]], catalog);
-    expect(plateGuide(day.entries[0], 800)).toMatchObject([{ share: 1, grams: 800, ladles: 10 }]);
-  });
-
-  it('ignoriert ein Gewicht von 0', () => {
-    expect(plateGuide(entry(), 0)[0].grams).toBeUndefined();
+  it('zeigt kcal pro Teller kurz an', () => {
+    expect(
+      plateKcalText(1460, [
+        { name: 'A', share: 0.5 },
+        { name: 'B', share: 0.5 },
+      ]),
+    ).toBe('730 kcal');
+    expect(
+      plateKcalText(1000, [
+        { name: 'A', share: 0.6 },
+        { name: 'B', share: 0.4 },
+      ]),
+    ).toBe('A: 600 · B: 400 kcal');
+    expect(plateKcalText(1000, [])).toBe('1.000 kcal');
   });
 });

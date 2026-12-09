@@ -1,8 +1,8 @@
 # Ernährungsplaner
 
-Ein Wochenplaner für zwei (oder mehr) Personen. Er plant feste Rezepte für zwei Portionen, zeigt, wie groß der Teller jeder Person ist, analysiert alle Makro- und Mikronährstoffe und erstellt eine Einkaufsliste in zwei Etappen: einen Haupteinkauf und einen Frischeinkauf zur Wochenmitte. Der Vorrat zu Hause wird dabei berücksichtigt.
+Ein Wochenplaner für zwei (oder mehr) Personen. Er plant feste Rezepte für zwei Portionen, teilt jedes Gericht nach einer festen Aufteilung auf die Teller auf, analysiert alle Makro- und Mikronährstoffe und erstellt eine Einkaufsliste in zwei Etappen: einen Haupteinkauf und einen Frischeinkauf zur Wochenmitte. Der Vorrat zu Hause wird dabei berücksichtigt.
 
-Der Planer läuft im Browser, ohne Server: als Web-App unter https://bonsaistupser.github.io/ernaehrungsplaner/ (installierbar und offline nutzbar) oder lokal mit `npm start`. Die Oberfläche ist wie ein Kochbuch gestaltet: am Desktop ab 1280 Pixel Breite als Doppelseite, auf Handy und Tablet (bis 900 Pixel, z. B. iPhone 11 Pro oder Galaxy S22) einspaltig mit Tab-Leiste am unteren Rand. Alle Daten bleiben lokal (`localStorage`) und lassen sich als JSON sichern und auf ein anderes Gerät übertragen. Dazu gehören auch alle Rezepte und Zutaten: Die mitgelieferten Startdaten (`src/data/recipes.json`, `src/data/ingredients.json`) werden nur beim ersten Start oder beim Zurücksetzen geladen.
+Der Planer läuft im Browser, ohne Server: als Web-App unter https://bonsaistupser.github.io/ernaehrungsplaner/ (installierbar und offline nutzbar) oder lokal mit `npm start`. Die Oberfläche ist wie ein Kochbuch gestaltet: am Desktop ab 1280 Pixel Breite als Doppelseite, auf Handy und Tablet (bis 900 Pixel, z. B. iPhone 11 Pro oder Galaxy S22) einspaltig mit Tab-Leiste am unteren Rand. Alle Daten liegen lokal im Browser (`localStorage`). Sie lassen sich als JSON sichern oder per Sync über einen geheimen GitHub Gist zwischen zwei Geräten abgleichen (siehe unten). Dazu gehören auch alle Rezepte und Zutaten: Die mitgelieferten Startdaten (`src/data/recipes.json`, `src/data/ingredients.json`) werden nur beim ersten Start oder beim Zurücksetzen geladen.
 
 ## Funktionen
 
@@ -12,34 +12,26 @@ Der Planer läuft im Browser, ohne Server: als Web-App unter https://bonsaistups
   - Mahlzeiten lassen sich per Drag & Drop verschieben oder tauschen (nicht gesperrte oder gekochte, Hauptgerichte nur auf Mittag und Abend). Auf dem Handy geht das über „⋯“ → „Verschieben oder tauschen“.
   - Auf dem Handy zeigt der Plan einen Tag auf einmal; Wochentage oben antippen oder seitlich wischen.
   - Jede Mahlzeit zeigt die kcal auf dem Teller jeder Person.
-  - „Automatisch füllen“ und „Neu vorschlagen“ planen die gewählten Mahlzeiten (Standard: Mittag und Abend) und achten auf Vorrat, Abwechslung bei den Proteinquellen (z. B. 2× Fettfisch, 2× vegetarisch), gemeinsam genutzte Frischware, schnelle Gerichte unter der Woche und den Kalorienbedarf des Tages.
+  - „Vorschlagen“ füllt die freien Plätze der gewählten Mahlzeiten (Standard: Mittag und Abend), „⋯“ → „Alles neu vorschlagen“ plant sie komplett neu. Bewertet wird nur Abwechslung: keine Wiederholung in der Woche und den letzten Wochen, Proteinquellen im Wechsel (z. B. 2× Fettfisch, 2× vegetarisch), mittags und abends nicht dieselbe Quelle.
   - Einträge lassen sich sperren, als gekocht markieren (bucht Zutaten aus dem Vorrat aus) und nur für einzelne Personen einplanen.
-- **Meal Prep**:
-  - Bewertet jede Mahlzeit der Woche – Mittag- und Abendessen gleich: komplett vorkochen, gemeinsam vorbereiten (Beilagen oder Gemüse für mehrere Mahlzeiten), nur verschoben, lieber frisch oder nicht nötig – jeweils mit Begründung und Zeitersparnis.
-  - Am Wochenende lohnt jedes Vorkoch-Gericht, weil es die Werktage entlastet. Am Frischeinkaufstag unter der Woche wird nur vorgekocht, wenn ein Gericht mehrfach gegessen wird oder mehrere parallel garen.
-  - Option „Ende der Woche kaum Zeit“: Gerichte für Donnerstag und Freitag schon am Sonntag vorkochen und einfrieren; die Einkaufsliste holt die Zutaten dann beim Haupteinkauf.
-  - Erinnert an alles, was am Vorabend passieren muss: Overnight Oats, Bircher-Müsli und Chia-Pudding ansetzen, TK-Fisch auftauen – auf der Meal-Prep-Seite und als Vermerk im Wochenplan. Erkannt wird das an den Zubereitungsschritten, also auch bei eigenen Rezepten.
-  - Vorschläge, ein Gericht doppelt zu kochen und eine lange Mahlzeit damit zu ersetzen, direkt einplanbar.
-  - Bilanz der Woche: Kochzeit Montag bis Freitag mit und ohne Vorbereitung und die Zeit am Wochenende.
-- **Feste Rezepte für 2 Portionen**: Gekocht wird immer das ganze Rezept, im Plan wird keine Zutat umgerechnet. Wer mehr Energie braucht, bekommt einen größeren Teller vom selben Topf (Telleranteil nach Kalorienbedarf, z. B. 55 % / 45 %). Bei Zutaten, die aufgebraucht werden sollen (Frisches und Konserven, je Zutat und je Rezept einstellbar), weisen Rezept und Editor auf kleine Packungsreste hin. Im Wochenplan lässt sich jede Menge nur für diese Mahlzeit ändern, etwa wenn die Packung im Laden anders groß ist.
-- **Teller anrichten**: In der Rezeptansicht steht, wie viel jede Person vom fertigen Gericht bekommt: als Faustregel („von 10 Kellen bekommt Person 1 5½, Person 2 4½“) und, wenn man das fertige Gericht wiegt (optional Topfgewicht abziehen), in Gramm pro Teller. Das Gewicht wird an der Mahlzeit im Plan gespeichert. Rezeptliste, Baukasten und Editor zeigen die kcal pro Teller und Person.
+- **Feste Rezepte für 2 Portionen**: Gekocht wird immer das ganze Rezept, im Plan wird keine Zutat umgerechnet. Wie viel jede Person vom Topf bekommt, steht an einer Stelle unter „Personen“ → „Aufteilung“ (Standard: alle gleich viel, z. B. 50 % / 50 %). Bei Zutaten, die aufgebraucht werden sollen (Frisches und Konserven, je Zutat und je Rezept einstellbar), weisen Rezept und Editor auf kleine Packungsreste hin. Im Wochenplan lässt sich jede Menge nur für diese Mahlzeit ändern, etwa wenn die Packung im Laden anders groß ist.
+- **kcal pro Teller**: Rezeptliste, Rezept, Editor und Wochenplan zeigen die kcal pro Teller nach der festen Aufteilung.
 - **Nährstoffanalyse**: 32 Nährstoffe je Tag und im Wochenschnitt, verglichen mit den D-A-CH-Referenzwerten. Abweichungen stehen je Person als Kurzfassung im Wochenplan.
 - **Rezepte**:
   - 111 vollständige Rezepte mit Mengen, Kochschritten und Tipps.
-  - Detailansicht mit abhakbaren Kochschritten, Mengen für das ganze Rezept und dem Teller je Person.
+  - Detailansicht mit abhakbaren Kochschritten, Mengen für das ganze Rezept und kcal pro Teller.
   - Editor für eigene Rezepte, mit Live-Nährwerten und Hinweisen.
   - Zutaten lassen sich austauschen: Die Menge wird so umgerechnet, dass Eiweiß, Energie oder Gewicht gleich bleibt.
-- **Baukasten**: Protein, Beilage, Gemüse und Fett wählen, dazu Zubereitung und Geschmacksrichtung. Daraus entsteht ein Rezept mit Mengen und Kochschritten.
 - **Einkaufsliste**:
-  - Haupteinkauf (Standard: Samstag, sonntags ist zu; vorgekocht wird dann am Sonntag) und Frischeinkauf (Standard: Mittwoch). Ob eine Zutat in den Frischeinkauf kommt, entscheidet ihre Haltbarkeit. Für beide lässt sich die Uhrzeit wählen (vor dem Mittagessen, vor oder nach dem Abendessen); Mahlzeiten vor dem Einkauf zählen zum vorherigen.
-  - Vorrat wird angerechnet, Packungsgrößen und Preise gelten pro Markt (Aldi, Lidl, Rewe).
+  - Haupteinkauf (Standard: Samstag) und Frischeinkauf (Standard: Mittwoch). Ob eine Zutat in den Frischeinkauf kommt, entscheidet ihre Haltbarkeit. Für beide lässt sich die Uhrzeit wählen (vor dem Mittagessen, vor oder nach dem Abendessen); Mahlzeiten vor dem Einkauf zählen zum vorherigen.
+  - Vorrat wird angerechnet. Je Zutat gibt es Packungsgrößen mit Richtpreis (der günstigste übliche Preis, egal in welchem Markt); die Liste nimmt die günstigste passende Packung und zeigt eine Summe je Einkauf und Woche.
   - Hinweise zum Einfrieren; Liste zum Kopieren oder Drucken.
   - „Eingekauft“ übernimmt alles in den Vorrat.
 - **Vorrat**: Mengen mit Haltbarkeitsdatum. Grundvorrat wie Salz, Gewürze und Öl gilt als vorhanden, bis er als leer markiert wird.
 - **Personen**:
-  - Körperdaten, Aktivität, Kaloriendefizit, Protein- und Fettziele sowie feste tägliche Extras (z. B. Whey nach dem Training).
+  - Körperdaten, Aktivität, Kaloriendefizit, Protein- und Fettziele sowie feste tägliche Extras mit kcal (z. B. Whey nach dem Training).
+  - Feste Aufteilung des Topfes auf die Teller (Standard: gleich viel).
   - Ziel-Vorlagen (Abnehmen, Gewicht halten, Muskelaufbau), Eingabe als kg pro Woche, Warnungen bei zu strengen Zielen und Erklärungen zu allen Werten.
-  - Gewichtsverlauf mit Trend und Anpassungsvorschlag.
 - **Zutaten**: Nährwerte, Haltbarkeit, Packungen und Preise ansehen und anpassen, eigene Zutaten anlegen.
 - **Open Food Facts und Barcode-Scanner**:
   - Lebensmittel aus [Open Food Facts](https://world.openfoodfacts.org/) suchen oder per Kamera scannen und als eigene Zutat übernehmen: unter „Zutaten“, im Rezept-Editor („Nicht dabei?“) und im Vorrat („Barcode scannen“ trägt Zutat und Packungsmenge ins Formular ein).
@@ -52,9 +44,19 @@ Der Planer läuft im Browser, ohne Server: als Web-App unter https://bonsaistups
 1. https://bonsaistupser.github.io/ernaehrungsplaner/ in Chrome, Edge oder Firefox öffnen.
 2. In Chrome/Edge über das Installieren-Symbol in der Adressleiste als App installieren. Danach startet der Planer in einem eigenen Fenster und funktioniert auch offline.
 3. Auf dem Handy: in Safari (iPhone) „Teilen“ → „Zum Home-Bildschirm“, in Chrome (Android) Menü → „App installieren“.
-4. Daten sind an die Adresse gebunden: Was unter `localhost` gespeichert ist, ist in der Web-App nicht automatisch da. Dort unter „Daten“ eine Sicherung herunterladen und in der Web-App laden.
+4. Daten sind an die Adresse gebunden: Was unter `localhost` gespeichert ist, ist in der Web-App nicht automatisch da. Dort unter „Daten“ eine Sicherung herunterladen und in der Web-App laden (oder Sync nutzen).
 
-Die Datenseite erinnert nach zwei Wochen ohne Sicherung daran, eine neue herunterzuladen. Jeder Push auf `main` baut und veröffentlicht die App über GitHub Actions (`.github/workflows/deploy.yml`).
+Ohne Sync erinnert die Datenseite nach zwei Wochen ohne Sicherung daran, eine neue herunterzuladen. Jeder Push auf `main` baut und veröffentlicht die App über GitHub Actions (`.github/workflows/deploy.yml`).
+
+## Sync zwischen zwei Geräten
+
+Der gemeinsame Stand liegt in einem geheimen [GitHub Gist](https://gist.github.com/) im eigenen GitHub-Konto. Einen eigenen Server gibt es nicht.
+
+1. Auf GitHub einen [Fine-grained Token](https://github.com/settings/personal-access-tokens/new) anlegen. Unter „Account permissions“ braucht er nur **Gists: Read and write**.
+2. Auf dem ersten Gerät unter „Daten“ → „Sync zwischen Geräten“ → „Neu einrichten“ den Token eintragen. Die App legt den Gist mit dem aktuellen Stand an.
+3. „Code kopieren“ und den Einrichtungscode (`EP1.…`, enthält Token und Gist-ID) z. B. per Messenger auf das zweite Gerät schicken. Dort unter „Mit Code verbinden“ einfügen. Ein Link würde nicht reichen, weil die Home-Bildschirm-App auf dem iPhone einen eigenen Speicher hat.
+
+Danach gleicht die App automatisch ab: beim Öffnen, wenn sie wieder in den Vordergrund kommt, alle zwei Minuten und zwei Sekunden nach jeder Änderung. Haben beide Geräte seit dem letzten Abgleich etwas geändert, wird nichts überschrieben. Die App fragt dann, welcher Stand gelten soll. Unveränderte mitgelieferte Rezepte und Zutaten werden nicht übertragen; sie kommen aus der App selbst. Der Token liegt nur im Browser der beiden Geräte. Wer ihn kennt, kann die Gists des Kontos lesen und ändern, deshalb den Code nicht weitergeben.
 
 ## Starten
 
@@ -84,8 +86,8 @@ data/ingredients.csv          Zutatenliste: USDA-Zuordnung, Korrekturen, Haltbar
 scripts/build_ingredients.py  erzeugt src/data/ingredients.json aus der CSV und den USDA-Daten
 scripts/analyze-plan.ts       Nährstoffprüfung des Ausgangsplans auf der Kommandozeile
 src/data/                     Startdaten: Zutaten, Rezepte, Ausgangsplan, neutrale Startpersonen
-src/lib/                      Rechenlogik ohne UI: Ziele, Portionen, Einkauf, Tipps, Planer, Baukasten, Tausch
-src/state/                    zustand-Store mit Persistenz, Export/Import und Hooks
+src/lib/                      Rechenlogik ohne UI: Ziele, Portionen, Einkauf, Planer, Tausch, Sync
+src/state/                    zustand-Store mit Persistenz, Export/Import, Sync-Ablauf und Hooks
 src/views/, src/components/   React-Oberfläche
 ```
 
@@ -101,7 +103,7 @@ python3 scripts/build_ingredients.py
 - Jod: Schätzwerte für Deutschland (Jodsalz 20 µg/g, Seefisch, Milchprodukte), weil die USDA-Daten kein Jod enthalten.
 - Referenzwerte: [D-A-CH-Referenzwerte der DGE](https://www.dge.de/wissenschaft/referenzwerte/) für Erwachsene von 25 bis unter 51 Jahren; EPA und DHA nach EFSA.
 - Übernommene Produkte: [Open Food Facts](https://world.openfoodfacts.org/), Lizenz [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); Angaben der Hersteller ohne Gewähr.
-- Preise: Richtwerte, in der App anpassbar.
+- Preise: Richtwerte (günstigster üblicher Preis), in der App anpassbar.
 
 Das Ergebnis der Prüfung des ursprünglichen 4-Wochen-Plans steht in [docs/plan-pruefung.md](docs/plan-pruefung.md).
 

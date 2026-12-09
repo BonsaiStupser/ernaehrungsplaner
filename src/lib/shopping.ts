@@ -1,5 +1,4 @@
-import type { Ingredient, PantryItem, ShopCategory, ShoppingSettings, Slot, Store, TripTime, WeekPlan } from '../types';
-import { STORES } from '../types';
+import type { Ingredient, PantryItem, ShopCategory, ShoppingSettings, Slot, TripTime, WeekPlan } from '../types';
 import type { Catalog } from './catalog';
 import { WEEKDAYS_SHORT, addDays } from './dates';
 import { SLOT_LABEL, type WeekResult } from './portions';
@@ -10,16 +9,11 @@ export interface Use {
   ingredientId: string;
   amount: number;
   dayIndex: number;
-  /** Tag, an dem gekocht wird (vorgekochte Gerichte: Vorbereitungstag, sonst der Esstag) */
-  cookDay: number;
   slot: Slot;
   recipeId: string;
 }
 
-export type CookDay = (dayIndex: number, slot: Slot) => number;
-
 export interface PackChoice {
-  store: Store;
   count: number;
   packAmount: number;
   cost: number;
@@ -45,13 +39,13 @@ export interface TripList {
   date: string;
   time: TripTime;
   lines: ShoppingLine[];
-  totals: Record<Store, { cost: number; missingPrices: number }>;
+  /** Kosten zum günstigsten Richtpreis; Zutaten ohne Preis zählen als fehlend */
+  total: { cost: number; missingPrices: number };
 }
 
 export interface ShoppingResult {
   trips: TripList[];
   staples: Ingredient[];
-  cheapestStore: Store | null;
 }
 
 export const SHOP_ORDER: ShopCategory[] = [
@@ -77,7 +71,7 @@ const FREEZE_GROUPS = new Set([
 ]);
 
 /** Alle Zutatenmengen der noch nicht gekochten Mahlzeiten einer Woche (ganze Gerichte, wie im Rezept). */
-export function collectUses(plan: WeekPlan, week: WeekResult, cookDay: CookDay = (d) => d): Use[] {
+export function collectUses(plan: WeekPlan, week: WeekResult): Use[] {
   const uses: Use[] = [];
   week.days.forEach((day, dayIndex) => {
     for (const entry of day.entries) {
@@ -88,7 +82,6 @@ export function collectUses(plan: WeekPlan, week: WeekResult, cookDay: CookDay =
           ingredientId: line.ingredientId,
           amount: line.amount,
           dayIndex,
-          cookDay: cookDay(dayIndex, entry.slot),
           slot: entry.slot,
           recipeId: entry.recipeId,
         });
@@ -98,12 +91,11 @@ export function collectUses(plan: WeekPlan, week: WeekResult, cookDay: CookDay =
   return uses;
 }
 
-/** Packungen je Markt; 2 % Toleranz, damit 302 g nicht zwei 300-g-Packungen auslösen. */
+/** Möglichkeiten je Packungsgröße; 2 % Toleranz, damit 302 g nicht zwei 300-g-Packungen auslösen. */
 export function packChoices(ing: Ingredient, amount: number): PackChoice[] {
   return ing.packs.map((p) => {
     const count = Math.max(1, Math.ceil(amount / p.amount - 0.02));
     return {
-      store: p.store,
       count,
       packAmount: p.amount,
       cost: count * p.price,
@@ -126,14 +118,14 @@ export function tripMoment(day: number, time: TripTime = 'vor-mittag'): number {
   return day * 10 + TRIP_MOMENT[time];
 }
 
-/** Wann eine Zutat gebraucht wird; vorgekochte Gerichte am Vorbereitungstag nach dem Einkauf. */
-export function neededAt(use: Pick<Use, 'dayIndex' | 'cookDay' | 'slot'>): number {
-  return use.cookDay !== use.dayIndex ? use.cookDay * 10 + 4 : use.dayIndex * 10 + SLOT_MOMENT[use.slot];
+/** Wann eine Zutat gebraucht wird (Tag und Mahlzeit auf derselben Achse wie die Einkaufszeiten). */
+export function neededAt(use: Pick<Use, 'dayIndex' | 'slot'>): number {
+  return use.dayIndex * 10 + SLOT_MOMENT[use.slot];
 }
 
 function tripFor(ing: Ingredient, use: Use, s: ShoppingSettings): Trip {
   if (!s.freshTripEnabled || neededAt(use) < tripMoment(s.freshTripDay, s.freshTripTime)) return 'haupt';
-  const ageAtUse = use.cookDay - s.mainTripDay;
+  const ageAtUse = use.dayIndex - s.mainTripDay;
   return ageAtUse > ing.shelfDays ? 'frisch' : 'haupt';
 }
 
@@ -144,9 +136,8 @@ export function buildShopping(
   pantry: PantryItem[],
   staplesMissing: string[],
   settings: ShoppingSettings,
-  cookDay?: CookDay,
 ): ShoppingResult {
-  const uses = collectUses(plan, week, cookDay).sort((a, b) => a.cookDay - b.cookDay);
+  const uses = collectUses(plan, week).sort((a, b) => a.dayIndex - b.dayIndex);
 
   // Vorrat nach Ablaufdatum sortiert, damit zuerst verbraucht wird, was zuerst abläuft
   const stock = new Map<string, { amount: number; expires?: string }[]>();
@@ -163,7 +154,7 @@ export function buildShopping(
     if (!ing) continue;
     if (ing.staple && !staplesMissing.includes(ing.id)) continue;
 
-    const useDate = addDays(plan.weekStart, use.cookDay);
+    const useDate = addDays(plan.weekStart, use.dayIndex);
     let remaining = use.amount;
     let fromPantry = 0;
     for (const batch of stock.get(ing.id) ?? []) {
@@ -201,7 +192,7 @@ export function buildShopping(
     const ing = line.ingredient;
     line.packs = line.toBuy > 0 ? packChoices(ing, line.toBuy) : [];
     const tripDay = line.trip === 'haupt' ? settings.mainTripDay : settings.freshTripDay;
-    const lastUse = Math.max(...line.uses.map((u) => u.cookDay));
+    const lastUse = Math.max(...line.uses.map((u) => u.dayIndex));
     if (line.toBuy > 0 && lastUse - tripDay > ing.shelfDays) {
       line.hints.push(
         FREEZE_GROUPS.has(ing.group)
@@ -215,7 +206,7 @@ export function buildShopping(
       const when = [...new Set(early.map((u) => `${WEEKDAYS_SHORT[u.dayIndex]} ${SLOT_LABEL[u.slot]}`))].join(', ');
       line.hints.push(`Schon vor dem Einkauf gebraucht (${when}) – vorher besorgen oder aus dem Vorrat nehmen.`);
     }
-    const choice = line.packs[0];
+    const choice = chosenPack(line);
     if (choice && choice.leftover > choice.packAmount * 0.4 && ing.shelfDays < 30) {
       line.hints.push(`Rest von ca. ${Math.round(choice.leftover)} g – im Planer nach Rezepten damit suchen.`);
     }
@@ -230,14 +221,12 @@ export function buildShopping(
           SHOP_ORDER.indexOf(a.ingredient.shop) - SHOP_ORDER.indexOf(b.ingredient.shop) ||
           a.ingredient.name.localeCompare(b.ingredient.name, 'de'),
       );
-    const totals = Object.fromEntries(STORES.map((s) => [s, { cost: 0, missingPrices: 0 }])) as TripList['totals'];
+    const total = { cost: 0, missingPrices: 0 };
     for (const l of tripLines) {
       if (l.toBuy <= 0) continue;
-      for (const store of STORES) {
-        const p = l.packs.find((x) => x.store === store);
-        if (p) totals[store].cost += p.cost;
-        else totals[store].missingPrices++;
-      }
+      const p = chosenPack(l);
+      if (p) total.cost += p.cost;
+      else total.missingPrices++;
     }
     return {
       trip,
@@ -245,26 +234,20 @@ export function buildShopping(
       date: addDays(plan.weekStart, dayOffset),
       time: (trip === 'haupt' ? settings.mainTripTime : settings.freshTripTime) ?? 'vor-mittag',
       lines: tripLines,
-      totals,
+      total,
     };
   };
 
   const trips = settings.freshTripEnabled ? [makeTrip('haupt'), makeTrip('frisch')] : [makeTrip('haupt')];
-  const sum = (s: Store) => trips.reduce((acc, t) => acc + t.totals[s].cost, 0);
-  const missing = (s: Store) => trips.reduce((acc, t) => acc + t.totals[s].missingPrices, 0);
-  const fewestMissing = Math.min(...STORES.map(missing));
-  const comparable = STORES.filter((s) => missing(s) === fewestMissing);
-  const cheapestStore = trips.some((t) => t.lines.length)
-    ? comparable.reduce((best, s) => (sum(s) < sum(best) ? s : best))
-    : null;
 
   const staples = staplesMissing.map((id) => catalog.ingredients.get(id)).filter((x): x is Ingredient => !!x);
-  return { trips, staples, cheapestStore };
+  return { trips, staples };
 }
 
-/** Packung für die Anzeige: gewählter Markt bzw. günstigster. */
-export function chosenPack(line: ShoppingLine, store: ShoppingSettings['store']): PackChoice | undefined {
+/** Günstigste Packungswahl (bei gleichem Preis die mit weniger Rest). */
+export function chosenPack(line: Pick<ShoppingLine, 'packs'>): PackChoice | undefined {
   if (!line.packs.length) return undefined;
-  if (store !== 'günstigster') return line.packs.find((p) => p.store === store) ?? line.packs[0];
-  return line.packs.reduce((best, p) => (p.cost < best.cost ? p : best));
+  return line.packs.reduce((best, p) =>
+    p.cost < best.cost || (p.cost === best.cost && p.leftover < best.leftover) ? p : best,
+  );
 }

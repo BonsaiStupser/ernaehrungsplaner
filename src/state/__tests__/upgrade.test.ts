@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { upgrade } from '../store';
+import { DATA_VERSION, upgrade } from '../store';
 import { DEFAULT_SHOPPING } from '../../data/defaults';
 import { SEED_INGREDIENTS, SEED_RECIPES } from '../../data/seed';
 import type { Ingredient, Recipe } from '../../types';
@@ -35,7 +35,7 @@ describe('Ältere Daten', () => {
       ingredients: { gurke: changedIng, 'z-sahne': ownIng },
       hiddenRecipes: [SEED_RECIPES[1].id],
     });
-    expect(out.version).toBe(6);
+    expect(out.version).toBe(DATA_VERSION);
     expect(Object.keys(out.recipes!)).toHaveLength(SEED_RECIPES.length + 1);
     // Version 4 verdoppelt eigene und geänderte Mengen (2 Portionen)
     expect(out.recipes![base.id]).toEqual({
@@ -190,8 +190,48 @@ describe('Ältere Daten', () => {
     expect(out.favorites).toEqual(['huevos-rancheros']);
   });
 
-  it('lässt Daten in Version 6 unverändert', () => {
+  it('Version 7: ohne Märkte, Meal Prep, Teller-Gewicht und Gewichtsverlauf', () => {
+    const gurke = SEED_INGREDIENTS.find((i) => i.id === 'gurke')!;
+    const base = SEED_RECIPES[0];
+    const mine: Recipe = { ...base, id: 'eigen-x', origin: 'eigen', tags: ['meal-prep', 'schnell'] };
+    const old = {
+      version: 6,
+      ingredients: {
+        gurke: {
+          ...gurke,
+          modified: true,
+          packs: [
+            { store: 'Aldi', amount: 400, price: 0.79 },
+            { store: 'Lidl', amount: 400, price: 0.69 },
+            { store: 'Rewe', amount: 200, price: 0.5 },
+          ],
+        },
+      },
+      recipes: { [mine.id]: mine },
+      shopping: { ...DEFAULT_SHOPPING, store: 'Lidl', prepLateWeekEarly: true },
+      persons: [{ id: 'p1', weightLog: [{ date: '2026-12-01', kg: 80 }], vegFactor: 1, extras: [] }],
+      plans: {
+        '2026-12-07': {
+          weekStart: '2026-12-07',
+          days: [{ abend: { recipeId: base.id, cookedWeight: 1400, potWeight: 300, cooked: true } }],
+        },
+      },
+    } as unknown as Parameters<typeof upgrade>[0];
+    const out = upgrade(old);
+    expect(out.version).toBe(7);
+    expect(out.ingredients!.gurke.packs).toEqual([
+      { amount: 200, price: 0.5 },
+      { amount: 400, price: 0.69 },
+    ]);
+    expect(out.ingredients!.tomate.packs.every((p) => !('store' in p))).toBe(true);
+    expect(out.recipes!['eigen-x'].tags).toEqual(['schnell']);
+    expect(out.shopping).toEqual(DEFAULT_SHOPPING);
+    expect(out.persons![0]).toEqual({ id: 'p1', extras: [] });
+    expect(out.plans!['2026-12-07'].days[0].abend).toEqual({ recipeId: base.id, cooked: true });
+  });
+
+  it('lässt Daten in Version 7 unverändert', () => {
     const recipes = { x: { ...SEED_RECIPES[0], id: 'x' } };
-    expect(upgrade({ version: 6, recipes }).recipes).toEqual(recipes);
+    expect(upgrade({ version: 7, recipes }).recipes).toEqual(recipes);
   });
 });

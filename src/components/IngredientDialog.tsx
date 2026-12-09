@@ -5,7 +5,7 @@ import { NUTRIENT_META } from '../lib/nutrition';
 import { SHOP_ORDER } from '../lib/shopping';
 import { useRecipes } from '../state/hooks';
 import { useStore } from '../state/store';
-import { NUTRIENT_KEYS, STORES, type Ingredient, type IngredientGroup, type ShopCategory } from '../types';
+import { NUTRIENT_KEYS, type Ingredient, type IngredientGroup, type ShopCategory } from '../types';
 import { Dialog, Field, NumberInput } from './ui';
 
 function slug(name: string): string {
@@ -49,17 +49,8 @@ export function IngredientDialog({
   const set = (patch: Partial<Ingredient>) => setD((x) => ({ ...x, ...patch }));
   const setN = (k: string, v: number | undefined) =>
     setD((x) => ({ ...x, nutrients: { ...x.nutrients, [k]: v ?? 0 } }));
-  const setPack = (store: (typeof STORES)[number], field: 'amount' | 'price', v: number | undefined) =>
-    setD((x) => {
-      const existing = x.packs.find((p) => p.store === store) ?? {
-        store,
-        amount: 0,
-        price: 0,
-      };
-      const updated = { ...existing, [field]: v ?? 0 };
-      const packs = [...x.packs.filter((p) => p.store !== store), updated].filter((p) => p.amount > 0 || p.price > 0);
-      return { ...x, packs };
-    });
+  const setPack = (index: number, field: 'amount' | 'price', v: number | undefined) =>
+    setD((x) => ({ ...x, packs: x.packs.map((p, i) => (i === index ? { ...p, [field]: v ?? 0 } : p)) }));
 
   const save = () => {
     if (!d.name.trim()) return setError('Bitte einen Namen eingeben.');
@@ -206,47 +197,46 @@ export function IngredientDialog({
         )}
       </div>
 
-      <h3>Packungen &amp; Preise</h3>
-      <div className="table-scroll">
-        <table className="edit-table">
-          <thead>
-            <tr>
-              <th scope="col">Markt</th>
-              <th scope="col">Inhalt</th>
-              <th scope="col">Preis</th>
-            </tr>
-          </thead>
-          <tbody>
-            {STORES.map((s) => {
-              const p = d.packs.find((x) => x.store === s);
-              return (
-                <tr key={s}>
-                  <th scope="row">{s}</th>
-                  <td>
-                    <NumberInput
-                      value={p?.amount}
-                      unit="g"
-                      ariaLabel={`Packungsinhalt ${s}`}
-                      onChange={(v) => setPack(s, 'amount', v)}
-                      onClear={() => setPack(s, 'amount', undefined)}
-                    />
-                  </td>
-                  <td>
-                    <NumberInput
-                      value={p?.price}
-                      step={0.01}
-                      unit="€"
-                      ariaLabel={`Preis ${s}`}
-                      onChange={(v) => setPack(s, 'price', v)}
-                      onClear={() => setPack(s, 'price', undefined)}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <h3>Packungen &amp; Richtpreise</h3>
+      <p className="muted small">Je Packungsgröße der günstigste übliche Preis, egal in welchem Markt.</p>
+      <ul className="pack-list">
+        {d.packs.map((p, i) => (
+          <li key={i} className="pack-list__row">
+            <NumberInput
+              value={p.amount || undefined}
+              unit="g"
+              min={0}
+              ariaLabel={`Packungsinhalt ${i + 1}`}
+              onChange={(v) => setPack(i, 'amount', v)}
+              onClear={() => setPack(i, 'amount', undefined)}
+            />
+            <NumberInput
+              value={p.price || undefined}
+              step={0.01}
+              min={0}
+              unit="€"
+              ariaLabel={`Preis ${i + 1}`}
+              onChange={(v) => setPack(i, 'price', v)}
+              onClear={() => setPack(i, 'price', undefined)}
+            />
+            <button
+              type="button"
+              className="btn btn--icon btn--small"
+              aria-label={`Packung ${i + 1} entfernen`}
+              onClick={() => set({ packs: d.packs.filter((_, j) => j !== i) })}
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        className="btn btn--small"
+        onClick={() => set({ packs: [...d.packs, { amount: 0, price: 0 }] })}
+      >
+        + Packung
+      </button>
 
       <h3>Nährwerte je 100 g</h3>
       <p className="muted small">Quelle: {d.source}</p>

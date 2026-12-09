@@ -97,12 +97,11 @@ def load_usda(base: Path, wanted: set[str]) -> tuple[dict[str, str], dict[str, d
 
 
 def parse_packs(spec: str) -> list[dict]:
-    stores = {"A": "Aldi", "L": "Lidl", "R": "Rewe"}
+    """Packungsgrößen mit Richtpreis: „Menge@Preis“, durch Kommas getrennt."""
     packs = []
     for part in filter(None, spec.split(",")):
-        store, rest = part.split("=")
-        amount, price = rest.split("@")
-        packs.append({"store": stores[store], "amount": float(amount), "price": float(price)})
+        amount, price = part.split("@")
+        packs.append({"amount": float(amount), "price": float(price)})
     return packs
 
 

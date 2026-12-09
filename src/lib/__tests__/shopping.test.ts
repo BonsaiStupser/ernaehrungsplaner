@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildBasePlan } from '../../data/basePlan';
 import { addDays } from '../dates';
-import { buildPrepPlan, cookDayLookup } from '../mealprep';
 import { computeWeek } from '../portions';
-import { buildShopping, packChoices, type CookDay } from '../shopping';
+import { buildShopping, chosenPack, packChoices } from '../shopping';
 import { catalog, persons, shopping, weekWith } from './fixtures';
 
 const plan = buildBasePlan('2026-12-07', addDays)[0];
@@ -21,21 +20,6 @@ describe('Einkaufsliste', () => {
       expect(l.ingredient.shelfDays).toBeLessThan(10);
     }
     expect(main.lines.some((l) => l.ingredient.shelfDays >= 30)).toBe(true);
-  });
-
-  it('kauft Zutaten vorgekochter Gerichte zum Vorbereitungstag ein', () => {
-    const p = weekWith(
-      Array.from({ length: 7 }, (_, i) => (i === 3 ? { abend: { recipeId: 'putenhack-chili' } } : {})),
-    );
-    const w = computeWeek(p, persons, catalog);
-    const fresh = (cookDay?: CookDay) =>
-      buildShopping(p, w, catalog, [], [], shopping, cookDay).trips[1].lines.map((l) => l.ingredient.id);
-    // Ohne Meal Prep: Frisches für Donnerstag kommt vom Frischeinkauf
-    expect(fresh().length).toBeGreaterThan(0);
-    // Am Sonntag vorgekocht und eingefroren: alles schon beim Haupteinkauf
-    const cookDay = cookDayLookup(buildPrepPlan(p, w, catalog, { ...shopping, prepLateWeekEarly: true }));
-    expect(cookDay(3, 'abend')).toBe(-1);
-    expect(fresh(cookDay)).toEqual([]);
   });
 
   it('berücksichtigt die Uhrzeit des Einkaufs', () => {
@@ -103,9 +87,26 @@ describe('Einkaufsliste', () => {
   it('wählt passende Packungsanzahl mit kleiner Toleranz', () => {
     const ing = {
       ...catalog.ingredients.get('magerquark')!,
-      packs: [{ store: 'Aldi' as const, amount: 500, price: 1 }],
+      packs: [{ amount: 500, price: 1 }],
     };
     expect(packChoices(ing, 505)[0].count).toBe(1);
     expect(packChoices(ing, 600)[0].count).toBe(2);
+  });
+
+  it('nimmt die günstigste Packungsgröße und summiert jeden Einkauf', () => {
+    const ing = {
+      ...catalog.ingredients.get('magerquark')!,
+      packs: [
+        { amount: 250, price: 0.6 },
+        { amount: 500, price: 1 },
+      ],
+    };
+    expect(chosenPack({ packs: packChoices(ing, 450) })).toMatchObject({ packAmount: 500, count: 1, cost: 1 });
+    expect(chosenPack({ packs: packChoices(ing, 200) })).toMatchObject({ packAmount: 250, cost: 0.6 });
+    const res = buildShopping(plan, week, catalog, [], [], shopping);
+    for (const t of res.trips) {
+      const sum = t.lines.filter((l) => l.toBuy > 0).reduce((a, l) => a + (chosenPack(l)?.cost ?? 0), 0);
+      expect(t.total.cost).toBeCloseTo(sum, 6);
+    }
   });
 });

@@ -91,18 +91,15 @@ export function NutrientTable({
   );
 }
 
-/** Kompakte Makrozeile, z. B. „2.100 kcal · 120 g P · 70 g F · 240 g KH“. */
-export function MacroLine({ n, goal }: { n: Nutrients; goal?: { kcal: number; protein: number } }) {
+/** Kompakte Makrozeile, z. B. „2.100 kcal · 120 g Protein · 70 g Fett · 240 g KH“; Ziel nur für kcal. */
+export function MacroLine({ n, goalKcal }: { n: Nutrients; goalKcal?: number }) {
   return (
     <span className="macro-line">
       <span>
         <strong>{formatNumber(n.kcal)}</strong>
-        {goal && <span className="muted">/{formatNumber(goal.kcal)}</span>} kcal
+        {goalKcal !== undefined && <span className="muted">/{formatNumber(goalKcal)}</span>} kcal
       </span>
-      <span>
-        <strong>{formatNumber(n.protein)}</strong>
-        {goal && <span className="muted">/{formatNumber(goal.protein)}</span>} g Protein
-      </span>
+      <span>{formatNumber(n.protein)} g Protein</span>
       <span>{formatNumber(n.fat)} g Fett</span>
       <span>{formatNumber(n.carbs)} g KH</span>
     </span>

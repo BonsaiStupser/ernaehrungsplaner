@@ -2,7 +2,7 @@ import type { DayPlan, Nutrients, Person, Role, Slot, WeekPlan } from '../types'
 import { RECIPE_SERVINGS, SLOTS } from '../types';
 import type { Catalog } from './catalog';
 import { addDays } from './dates';
-import { addInto, nutrientsFor, zeroNutrients } from './nutrition';
+import { addInto, formatNumber, nutrientsFor, zeroNutrients } from './nutrition';
 import { applyEntry } from './swap';
 import { computeTargets, type PersonTargets } from './targets';
 
@@ -12,10 +12,6 @@ export const SLOT_LABEL: Record<Slot, string> = {
   abend: 'Abendessen',
   snack: 'Snack',
 };
-
-/** Telleranteile werden auf 5 % gerundet und je Person auf 70–130 % eines gleichen Anteils begrenzt. */
-const SHARE_STEP = 0.05;
-const SHARE_SPREAD = 0.3;
 
 export interface PortionLine {
   ingredientId: string;
@@ -47,13 +43,10 @@ export interface PersonDay {
   targets: PersonTargets;
   /** Ziel für den ganzen Tag (geplante Mahlzeiten + feste Extras) */
   goalKcal: number;
-  goalProtein: number;
   nutrients: Nutrients;
   extrasNutrients: Nutrients;
   /** Anteil dieser Person an jedem Gericht des Tages */
   share: number;
-  /** true, wenn der Anteil begrenzt wurde und das Ziel deshalb weiter verfehlt wird */
-  limited: boolean;
   plannedSlots: Slot[];
 }
 
@@ -64,74 +57,39 @@ export interface DayResult {
 }
 
 /**
- * Telleranteile: Wer mehr Energie braucht (ohne feste Extras), bekommt einen größeren Teil von jedem Gericht.
- * Die Zutaten werden nicht einzeln umverteilt – jeder isst vom selben Topf, nur unterschiedlich viel.
+ * Telleranteile: fest unter „Personen“ eingestellt (ohne Angabe bekommen alle gleich viel). Jeder isst vom
+ * selben Topf, nur unterschiedlich viel – die Zutaten werden nicht einzeln umverteilt.
  */
-export function plateShares(needs: number[]): { shares: number[]; limited: boolean[] } {
-  const n = needs.length;
-  if (n === 0) return { shares: [], limited: [] };
-  if (n === 1) return { shares: [1], limited: [false] };
-  const equal = 1 / n;
-  const lo = equal * (1 - SHARE_SPREAD);
-  const hi = equal * (1 + SHARE_SPREAD);
-  const total = needs.reduce((a, b) => a + Math.max(0, b), 0);
-  const raw = needs.map((x) => (total > 0 ? Math.max(0, x) / total : equal));
-  const limited = raw.map((x) => x < lo - 1e-9 || x > hi + 1e-9);
-  const clamped = raw.map((x) => Math.min(hi, Math.max(lo, x)));
-  const rounded = clamped.map((x) => Math.round(x / SHARE_STEP) * SHARE_STEP);
-  // Rundungsrest dem größten Anteil zuschlagen, damit die Summe genau 1 ist
-  const rest = 1 - rounded.reduce((a, b) => a + b, 0);
-  const biggest = rounded.indexOf(Math.max(...rounded));
-  rounded[biggest] += rest;
-  return { shares: rounded.map((x) => Math.round(x * 1000) / 1000), limited };
+export function plateShares(persons: Pick<Person, 'plateShare'>[]): number[] {
+  const n = persons.length;
+  if (!n) return [];
+  const weights = persons.map((p) => (p.plateShare !== undefined && p.plateShare > 0 ? p.plateShare : 100 / n));
+  const total = weights.reduce((a, b) => a + b, 0);
+  return weights.map((w) => w / total);
 }
 
 /** Ziele, feste Extras und Telleranteil jeder Person an einem Tag. */
 export function personShares(persons: Person[], date: string, catalog: Catalog) {
-  const info = persons.map((person) => {
-    const targets = computeTargets(person, date);
-    const extrasNutrients = zeroNutrients();
-    for (const x of person.extras) {
-      const ing = catalog.ingredients.get(x.ingredientId);
-      if (ing) addInto(extrasNutrients, nutrientsFor(ing, x.amount));
-    }
-    return { person, targets, extrasNutrients };
-  });
-  return { info, ...plateShares(info.map((x) => x.targets.kcal - x.extrasNutrients.kcal)) };
-}
-
-export interface PlateGuide {
-  personId: string;
-  share: number;
-  kcal: number;
-  /** Gramm vom fertigen Gericht (nur wenn es gewogen wurde), auf 5 g gerundet */
-  grams?: number;
-  /** Faustregel: so viele von 10 gleich großen Kellen (auf halbe gerundet) */
-  ladles: number;
+  const shares = plateShares(persons);
+  const info = persons.map((person, i) => ({
+    person,
+    targets: computeTargets(person, date),
+    extrasNutrients: ingredientsNutrients(person.extras, catalog),
+    share: shares[i],
+  }));
+  return { info, shares };
 }
 
 /**
- * Anleitung zum Anrichten: Wie viel vom fertigen Gericht kommt auf jeden Teller?
- * Nutzt die Anteile aus computeDay. Mit gewogenem Gericht in Gramm; der Rundungsrest geht an die letzte Person,
- * damit die Summe genau dem Gewicht entspricht.
+ * kcal pro Teller als kurzer Text: bei gleicher Aufteilung eine Zahl („730 kcal“), sonst je Person
+ * („Anna 800 · Ben 660 kcal“). `wholeKcal` gilt für das ganze Gericht.
  */
-export function plateGuide(entry: EntryResult, cookedGrams?: number): PlateGuide[] {
-  const weight = cookedGrams && cookedGrams > 0 ? cookedGrams : undefined;
-  let rest = weight ?? 0;
-  return entry.portions.map((p, i, all) => {
-    let grams: number | undefined;
-    if (weight !== undefined) {
-      grams = i === all.length - 1 ? rest : Math.round((weight * p.share) / 5) * 5;
-      rest -= grams;
-    }
-    return {
-      personId: p.personId,
-      share: p.share,
-      kcal: p.nutrients.kcal,
-      grams,
-      ladles: Math.round(p.share * 20) / 2,
-    };
-  });
+export function plateKcalText(wholeKcal: number, plates: { name: string; share: number }[]): string {
+  const fmt = (x: number) => formatNumber(x);
+  if (!plates.length) return `${fmt(wholeKcal)} kcal`;
+  const equal = plates.every((p) => Math.abs(p.share - plates[0].share) < 0.005);
+  if (equal) return `${fmt(wholeKcal * plates[0].share)} kcal`;
+  return `${plates.map((p) => `${p.name}: ${fmt(wholeKcal * p.share)}`).join(' · ')} kcal`;
 }
 
 export function computeDay(day: DayPlan, date: string, persons: Person[], catalog: Catalog): DayResult {
@@ -157,10 +115,9 @@ export function computeDay(day: DayPlan, date: string, persons: Person[], catalo
   }
   const plannedSlots = entries.map((e) => e.slot);
 
-  const { info, shares, limited } = personShares(persons, date, catalog);
+  const { info } = personShares(persons, date, catalog);
 
-  const personDays: PersonDay[] = info.map(({ person, targets, extrasNutrients }, i) => {
-    const share = shares[i];
+  const personDays: PersonDay[] = info.map(({ person, targets, extrasNutrients, share }) => {
     const nutrients = addInto(zeroNutrients(), extrasNutrients);
     for (const e of entries) {
       const portion: PersonPortion = {
@@ -176,11 +133,9 @@ export function computeDay(day: DayPlan, date: string, persons: Person[], catalo
       personId: person.id,
       targets,
       goalKcal: targets.kcal,
-      goalProtein: targets.protein,
       nutrients,
       extrasNutrients,
       share,
-      limited: limited[i] && entries.length > 0,
       plannedSlots,
     };
   });

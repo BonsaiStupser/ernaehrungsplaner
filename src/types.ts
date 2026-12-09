@@ -75,11 +75,8 @@ export type ShopCategory =
   | 'Konserven'
   | 'Gewürze, Öle & Saucen';
 
-export const STORES = ['Aldi', 'Lidl', 'Rewe'] as const;
-export type Store = (typeof STORES)[number];
-
+/** Packungsgröße mit Richtpreis (günstigster bekannter Preis, egal in welchem Markt) */
 export interface Pack {
-  store: Store;
   /** Packungsinhalt in g (bzw. ml) */
   amount: number;
   price: number;
@@ -163,12 +160,6 @@ export interface FixedExtra {
   amount: number;
 }
 
-export interface WeightEntry {
-  date: string;
-  kg: number;
-  waistCm?: number;
-}
-
 export interface Person {
   id: string;
   name: string;
@@ -188,12 +179,11 @@ export interface Person {
   proteinOverride?: number;
   fatMinPerKg: number;
   fiberTarget: number;
-  /** Nicht mehr verwendet (früher: Gemüsefaktor je Person); bleibt für ältere Sicherungen erhalten */
-  vegFactor?: number;
   menstruating: boolean;
   /** Feste tägliche Extras, z. B. Whey nach dem Training, Milch im Kaffee */
   extras: FixedExtra[];
-  weightLog: WeightEntry[];
+  /** Anteil an jedem Gericht in Prozent; ohne Angabe bekommen alle gleich viel */
+  plateShare?: number;
   placeholder?: boolean;
 }
 
@@ -212,10 +202,6 @@ export interface PlanEntry {
    */
   amounts?: Record<string, number>;
   cooked?: boolean;
-  /** Teller-Anleitung: fertiges Gericht gewogen (g, mit Topf, falls potWeight angegeben) */
-  cookedWeight?: number;
-  /** Gewicht des leeren Topfs bzw. der Schüssel (g), wird von cookedWeight abgezogen */
-  potWeight?: number;
 }
 
 export type DayPlan = Partial<Record<Slot, PlanEntry>>;
@@ -238,7 +224,6 @@ export interface PantryItem {
 export type TripTime = 'vor-mittag' | 'vor-abend' | 'nach-abend';
 
 export interface ShoppingSettings {
-  store: Store | 'günstigster';
   /** Tag des Haupteinkaufs relativ zum Montag: -2 = Samstag der Vorwoche, 0 = Montag … (sonntags ist zu) */
   mainTripDay: number;
   /** Uhrzeit des Haupteinkaufs; ohne Angabe vor dem Mittagessen */
@@ -248,6 +233,4 @@ export interface ShoppingSettings {
   /** Uhrzeit des Frischeinkaufs; ohne Angabe vor dem Mittagessen */
   freshTripTime?: TripTime;
   freshTripEnabled: boolean;
-  /** Meal Prep: Gerichte für Donnerstag/Freitag schon am Wochenende vorkochen (einfrieren, wo nötig) */
-  prepLateWeekEarly?: boolean;
 }

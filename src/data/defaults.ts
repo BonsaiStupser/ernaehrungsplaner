@@ -19,7 +19,6 @@ export const DEFAULT_PERSONS: Person[] = [
     fiberTarget: 30,
     menstruating: false,
     extras: [],
-    weightLog: [],
     placeholder: true,
   },
   {
@@ -36,13 +35,11 @@ export const DEFAULT_PERSONS: Person[] = [
     fiberTarget: 30,
     menstruating: true,
     extras: [],
-    weightLog: [],
     placeholder: true,
   },
 ];
 
 export const DEFAULT_SHOPPING: ShoppingSettings = {
-  store: 'günstigster',
   mainTripDay: -2,
   freshTripDay: 2,
   freshTripEnabled: true,

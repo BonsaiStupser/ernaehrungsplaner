@@ -1,16 +1,13 @@
 import { useMemo, useState } from 'react';
 import { MacroLine, NutrientTable } from '../components/NutrientTable';
-import { TipList } from '../components/TipList';
 import { IngredientDialog } from '../components/IngredientDialog';
 import { OffImportDialog } from '../components/OffImportDialog';
 import { Field, IngredientInput, NumberInput } from '../components/ui';
 import { importNote, type OffImport } from '../lib/off';
-import { categoryFor } from '../lib/builder';
 import { formatAmount } from '../lib/format';
 import { mustUseUp, noticeableLeftover, packFit } from '../lib/packs';
 import { PlateKcal } from '../components/PlateKcal';
 import { portionNutrients } from '../lib/portions';
-import { recipeTips } from '../lib/tips';
 import { href, navigate } from '../router';
 import { useCatalog, useIngredients } from '../state/hooks';
 import { useStore } from '../state/store';
@@ -23,7 +20,7 @@ import {
   type RecipeIngredient,
   type Role,
 } from '../types';
-import { CATEGORY_LABEL, MEAL_LABEL, ROLE_LABEL } from '../lib/labels';
+import { CATEGORY_LABEL, MEAL_LABEL, ROLE_LABEL, categoryFor } from '../lib/labels';
 
 function blankRecipe(): Recipe {
   return {
@@ -72,7 +69,6 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
     });
 
   const nutrients = useMemo(() => portionNutrients(draft.ingredients, catalog), [draft.ingredients, catalog]);
-  const tips = useMemo(() => recipeTips(draft, catalog), [draft, catalog]);
 
   /** given: gerade erst angelegte Zutat, die der Katalog in diesem Render noch nicht kennt */
   const addIngredient = (ingId: string, given?: Ingredient) => {
@@ -228,10 +224,7 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
                   </select>
                 )}
               </Field>
-              <Field
-                label="Stichwörter"
-                hint="Kommagetrennt, z. B. meal-prep, einfrieren, mitnehmen, wochenende. „frisch“ schließt ein Rezept vom Vorkochen aus."
-              >
+              <Field label="Stichwörter" hint="Kommagetrennt, z. B. schnell, einfrieren, mitnehmen">
                 {(fid) => (
                   <input
                     id={fid}
@@ -483,7 +476,6 @@ export function RecipeEditor({ id, copyFrom }: { id?: string; copyFrom?: string 
             <p className="muted small">
               <PlateKcal ingredients={draft.ingredients} />
             </p>
-            <TipList tips={tips} catalog={catalog} />
             <details>
               <summary>Alle Nährstoffe</summary>
               <NutrientTable values={nutrients} compact />

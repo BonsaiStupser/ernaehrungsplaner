@@ -1,4 +1,4 @@
-import type { IngredientGroup, Recipe, Role } from '../types';
+import type { Ingredient, IngredientGroup, ProteinCategory, Recipe, Role } from '../types';
 
 export const MEAL_LABEL: Record<Recipe['mealType'], string> = {
   fruehstueck: 'Frühstück',
@@ -53,3 +53,18 @@ export const GROUP_LABEL: Record<IngredientGroup, string> = {
   backzutat: 'Backzutaten',
   sonstiges: 'Sonstiges',
 };
+
+const GROUP_CATEGORY: Partial<Record<IngredientGroup, ProteinCategory>> = {
+  gefluegel: 'gefluegel',
+  rind: 'rind',
+  lamm: 'lamm',
+  schwein: 'schwein',
+  fettfisch: 'fettfisch',
+  magerfisch: 'magerfisch',
+  meeresfruechte: 'meeresfruechte',
+};
+
+/** Proteinquelle eines Rezepts aus seiner Protein-Zutat (alles ohne Fleisch und Fisch: vegetarisch). */
+export function categoryFor(ing: Ingredient): ProteinCategory {
+  return GROUP_CATEGORY[ing.group] ?? 'vegetarisch';
+}

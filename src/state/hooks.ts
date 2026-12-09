@@ -1,9 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { buildCatalog, type Catalog } from '../lib/catalog';
-import { computeWeek, personShares, type WeekResult } from '../lib/portions';
-import { addDays, todayIso } from '../lib/dates';
+import { computeWeek, plateShares, type WeekResult } from '../lib/portions';
+import { addDays } from '../lib/dates';
 import { emptyWeek, type PlannerContext } from '../lib/planner';
-import type { Ingredient, Person, Recipe, WeekPlan } from '../types';
+import type { Ingredient, Recipe, WeekPlan } from '../types';
 import { useStore } from './store';
 
 /** Alle Zutaten aus der Speicherdatei, alphabetisch. */
@@ -52,26 +52,15 @@ export function useWeekResult(weekStart: string): {
 /** Kontext für Vorschläge und automatisches Füllen. */
 export function usePlannerContext(weekStart: string): PlannerContext {
   const catalog = useCatalog();
-  const persons = useStore((s) => s.persons);
-  const pantry = useStore((s) => s.pantry);
   const plans = useStore((s) => s.plans);
   const hiddenRecipes = useStore((s) => s.hiddenRecipes);
-  const favorites = useStore((s) => s.favorites);
   return useMemo(() => {
     const recentWeeks = [1, 2, 3].map((n) => {
       const p = plans[addDays(weekStart, -7 * n)];
       return p ? p.days.flatMap((d) => Object.values(d).map((e) => e!.recipeId)) : [];
     });
-    return {
-      catalog,
-      persons,
-      pantry,
-      recentWeeks,
-      hiddenRecipes,
-      favorites,
-      today: todayIso(),
-    };
-  }, [catalog, persons, pantry, plans, hiddenRecipes, favorites, weekStart]);
+    return { catalog, recentWeeks, hiddenRecipes };
+  }, [catalog, plans, hiddenRecipes, weekStart]);
 }
 
 /** Handy und Tablet: bis 900 px zeigen Wochenplan und Navigation eine eigene Ansicht. */
@@ -91,12 +80,11 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-/** Telleranteil jeder Person nach heutigem Kalorienbedarf (für Rezeptliste, Baukasten und Editor). */
-export function usePlateShares(): { person: Person; share: number }[] {
+/** Telleranteil jeder Person, wie unter „Personen“ eingestellt (für Rezeptliste und Editor). */
+export function usePlateShares(): { name: string; share: number }[] {
   const persons = useStore((s) => s.persons);
-  const catalog = useCatalog();
   return useMemo(() => {
-    const { shares } = personShares(persons, todayIso(), catalog);
-    return persons.map((person, i) => ({ person, share: shares[i] }));
-  }, [persons, catalog]);
+    const shares = plateShares(persons);
+    return persons.map((p, i) => ({ name: p.name, share: shares[i] }));
+  }, [persons]);
 }
