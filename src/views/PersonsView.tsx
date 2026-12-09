@@ -11,7 +11,9 @@ import {
   deficitForKgPerWeek,
   goalWarnings,
   kgPerWeekForDeficit,
+  macroGoalText,
   matchingPreset,
+  nearestPal,
   presetPatch,
   type GoalPreset,
 } from '../lib/targets';
@@ -238,10 +240,7 @@ function PersonCard({ person, onRemove }: { person: Person; onRemove?: () => voi
           </Field>
           <Field label="Aktivität (PAL)" className="field--wide">
             {(id) => (
-              <select id={id} value={person.pal} onChange={(e) => set({ pal: Number(e.target.value) })}>
-                {!PAL_OPTIONS.some((o) => o.value === person.pal) && (
-                  <option value={person.pal}>{formatNumber(person.pal, 2)} (eigener Wert)</option>
-                )}
+              <select id={id} value={nearestPal(person.pal)} onChange={(e) => set({ pal: Number(e.target.value) })}>
                 {PAL_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
@@ -389,15 +388,15 @@ function PersonCard({ person, onRemove }: { person: Person; onRemove?: () => voi
           </div>
           <div>
             <dt>Protein</dt>
-            <dd>{t.protein} g</dd>
+            <dd>{macroGoalText(t.macros.protein)} g</dd>
           </div>
           <div>
-            <dt>Fett mindestens</dt>
-            <dd>{t.fatMin} g</dd>
+            <dt>Fett</dt>
+            <dd>{macroGoalText(t.macros.fat)} g</dd>
           </div>
           <div>
-            <dt>Kohlenhydrate ca.</dt>
-            <dd>{t.carbs} g</dd>
+            <dt>Kohlenhydrate</dt>
+            <dd>{macroGoalText(t.macros.carbs)} g</dd>
           </div>
           {t.leanMass && (
             <div>
@@ -413,7 +412,9 @@ function PersonCard({ person, onRemove }: { person: Person; onRemove?: () => voi
         />
         <p className="muted small">
           Grundumsatz als Mittel aus Mifflin-St Jeor und Katch-McArdle (mit Körperfett), Gesamtumsatz = Grundumsatz ×
-          PAL. Referenzwerte nach D-A-CH bzw. EFSA; Natrium und gesättigte Fettsäuren sind Obergrenzen.
+          PAL. Fett höchstens 35 % der Energie, Kohlenhydrate sind der Rest der Zielkalorien. Im Wochenplan gilt ein
+          Makro mit 10 % Spielraum als erreicht. Referenzwerte nach D-A-CH bzw. EFSA; Natrium und gesättigte Fettsäuren
+          sind Obergrenzen.
         </p>
       </Fold>
     </section>

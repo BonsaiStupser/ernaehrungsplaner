@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DATA_VERSION, upgrade } from '../store';
 import { DEFAULT_SHOPPING } from '../../data/defaults';
 import { SEED_INGREDIENTS, SEED_RECIPES } from '../../data/seed';
-import type { Ingredient, Recipe } from '../../types';
+import type { Ingredient, Person, Recipe } from '../../types';
 
 describe('Ältere Daten', () => {
   it('verlegt den Haupteinkauf von Sonntag auf Samstag und benennt Rezepte um', () => {
@@ -330,6 +330,12 @@ describe('Ältere Daten', () => {
     const kept = upgrade({ ...old, ingredients: { putenhack: { ...putenhack, modified: true } } });
     expect(kept.ingredients!.putenhack).toMatchObject({ custom: true, modified: false });
     expect(kept.recipes!['mein-chili'].ingredients.some((i) => i.ingredientId === 'putenhack')).toBe(true);
+  });
+
+  it('Version 9: eigene Aktivitätswerte werden zur nächsten Stufe', () => {
+    const person = (id: string, pal: number) => ({ id, pal, extras: [] }) as unknown as Person;
+    const out = upgrade({ version: 8, persons: [person('p1', 1.55), person('p2', 1.75), person('p3', 1.68)] });
+    expect(out.persons!.map((p) => p.pal)).toEqual([1.5, 1.75, 1.75]);
   });
 
   it('lässt Daten in der aktuellen Version unverändert', () => {

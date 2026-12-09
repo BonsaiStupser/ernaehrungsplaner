@@ -1374,6 +1374,32 @@ tbody th {
   font-size: 0.8rem;
   font-style: italic;
 }
+/* Makros in der Tagesbilanz: am Desktop untereinander, auf dem Handy in einer Zeile */
+.day-total__macros {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.25rem;
+  color: var(--muted);
+}
+.day-balance .day-total__macros {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  font-size: 0.85rem;
+}
+.macro-check {
+  white-space: nowrap;
+}
+.macro-check__mark {
+  font-weight: 700;
+  color: var(--ok);
+}
+.macro-check--low,
+.macro-check--high,
+.macro-check--low .macro-check__mark,
+.macro-check--high .macro-check__mark {
+  color: var(--warn);
+}
 .week-nutrients__all > summary {
   cursor: pointer;
   font-style: italic;

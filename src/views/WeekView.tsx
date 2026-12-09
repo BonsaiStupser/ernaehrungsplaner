@@ -1,5 +1,5 @@
 import { type HTMLAttributes, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MacroLine, NutrientTable } from '../components/NutrientTable';
+import { MacroCheck, MacroLine, NutrientTable } from '../components/NutrientTable';
 import { Dialog, Empty, Fold, PageHeader, Tabs } from '../components/ui';
 import { useLongPressDrag } from '../components/useLongPressDrag';
 import { WEEKDAYS, WEEKDAYS_SHORT, addDays, formatShort, mondayOf, todayIso, weekLabel } from '../lib/dates';
@@ -7,7 +7,7 @@ import { formatAmount } from '../lib/format';
 import { formatNumber } from '../lib/nutrition';
 import { autoFill, canMove, fitsSlot, suggestionsFor } from '../lib/planner';
 import { SLOT_LABEL, type DayResult, type PersonDay, type PersonPortion, sameShares } from '../lib/portions';
-import { rateNutrient, type PersonTargets } from '../lib/targets';
+import { MACRO_KEYS, rateNutrient, type PersonTargets } from '../lib/targets';
 import { href, navigate } from '../router';
 import { PHONE_QUERY, useMediaQuery, usePlannerContext, useRecipes, useWeekResult } from '../state/hooks';
 import { useStore } from '../state/store';
@@ -322,7 +322,7 @@ function WeekNutrients({ values, targets, days }: { values: Nutrients; targets: 
   return (
     <>
       <p>
-        <MacroLine n={values} goalKcal={targets.kcal} />
+        <MacroLine n={values} goalKcal={targets.kcal} macros={targets.macros} />
       </p>
       <p className="muted small">
         Durchschnitt über {days} {days === 1 ? 'Tag' : 'Tage'} mit Mittag- oder Abendessen, inklusive fester Extras.{' '}
@@ -474,9 +474,9 @@ function WeekTable({
                 <td
                   key={i}
                   className={[todayClass(i), off && 'warn'].filter(Boolean).join(' ') || undefined}
-                  title={dayNotes(pd, !!days[i].snack).join(' – ')}
+                  title={dayNotes(pd, !!days[i].snack).join(' – ') || undefined}
                 >
-                  <DayTotal pd={pd} hasSnack={!!days[i].snack} />
+                  <DayTotal pd={pd} hasSnack={!!days[i].snack} short />
                 </td>
               );
             })}
@@ -743,14 +743,13 @@ function MealContent({
 
 /** Hinweise zur Tagesbilanz einer Person (am Desktop als Tooltip, auf dem Handy sichtbar). */
 function dayNotes(pd: PersonDay, hasSnack: boolean): string[] {
-  const notes = [
-    `${formatNumber(pd.nutrients.protein)} g Protein, ${formatNumber(pd.nutrients.fat)} g Fett, ${formatNumber(pd.nutrients.carbs)} g KH`,
-  ];
+  const notes: string[] = [];
   if (pd.nutrients.kcal - pd.goalKcal < -pd.goalKcal * 0.1 && !hasSnack) notes.push('Tipp: Snack ergänzen');
   return notes;
 }
 
-function DayTotal({ pd, hasSnack }: { pd: PersonDay; hasSnack: boolean }) {
+/** Tagesbilanz: kcal gegen das Ziel, darunter Protein, Fett und KH mit Haken (erreicht) oder Pfeil. */
+function DayTotal({ pd, hasSnack, short }: { pd: PersonDay; hasSnack: boolean; short?: boolean }) {
   const diff = pd.nutrients.kcal - pd.goalKcal;
   const off = Math.abs(diff) > pd.goalKcal * 0.1;
   return (
@@ -764,6 +763,11 @@ function DayTotal({ pd, hasSnack }: { pd: PersonDay; hasSnack: boolean }) {
           {formatNumber(Math.abs(diff))} kcal{diff < 0 && !hasSnack ? ' · Snack?' : ''}
         </span>
       )}
+      <span className="day-total__macros">
+        {MACRO_KEYS.map((k) => (
+          <MacroCheck key={k} macro={k} value={pd.nutrients[k]} target={pd.targets.macros[k]} short={short} />
+        ))}
+      </span>
     </span>
   );
 }
@@ -859,7 +863,9 @@ function WeekDays({
             <div key={p.id} className={off ? 'day-balance__person warn' : 'day-balance__person'}>
               <strong className="day-balance__name">{p.name}</strong>
               <DayTotal pd={pd} hasSnack={!!day.snack} />
-              <span className="day-balance__notes">{dayNotes(pd, !!day.snack).join(' · ')}</span>
+              {dayNotes(pd, !!day.snack).length > 0 && (
+                <span className="day-balance__notes">{dayNotes(pd, !!day.snack).join(' · ')}</span>
+              )}
             </div>
           );
         })}

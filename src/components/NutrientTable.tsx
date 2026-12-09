@@ -1,6 +1,6 @@
 import { NUTRIENT_KEYS, type NutrientKey, type Nutrients } from '../types';
 import { NUTRIENT_META, formatNumber, formatNutrient } from '../lib/nutrition';
-import { type NutrientTarget, rateNutrient } from '../lib/targets';
+import { MACRO_KEYS, type MacroKey, type NutrientTarget, macroGoalText, rateMacro, rateNutrient } from '../lib/targets';
 
 const GROUPS = ['Energie & Makros', 'Mineralstoffe', 'Spurenelemente', 'Vitamine', 'Fettsäuren'] as const;
 
@@ -91,17 +91,82 @@ export function NutrientTable({
   );
 }
 
-/** Kompakte Makrozeile, z. B. „2.100 kcal · 120 g Protein · 70 g Fett · 240 g KH“; Ziel nur für kcal. */
-export function MacroLine({ n, goalKcal }: { n: Nutrients; goalKcal?: number }) {
+/**
+ * Kompakte Makrozeile, z. B. „2.100 kcal · 120 g Protein · 70 g Fett · 240 g KH“. Mit Zielen steht hinter
+ * jedem Makro der Zielbereich und ob er erreicht ist.
+ */
+export function MacroLine({
+  n,
+  goalKcal,
+  macros,
+}: {
+  n: Nutrients;
+  goalKcal?: number;
+  macros?: Record<MacroKey, NutrientTarget>;
+}) {
   return (
     <span className="macro-line">
       <span>
         <strong>{formatNumber(n.kcal)}</strong>
         {goalKcal !== undefined && <span className="muted">/{formatNumber(goalKcal)}</span>} kcal
       </span>
-      <span>{formatNumber(n.protein)} g Protein</span>
-      <span>{formatNumber(n.fat)} g Fett</span>
-      <span>{formatNumber(n.carbs)} g KH</span>
+      {MACRO_KEYS.map((k) =>
+        macros ? (
+          <MacroCheck key={k} macro={k} value={n[k]} target={macros[k]} />
+        ) : (
+          <span key={k}>
+            {formatNumber(n[k])} g {MACRO_LABEL[k]}
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
+const MACRO_LABEL: Record<MacroKey, string> = { protein: 'Protein', fat: 'Fett', carbs: 'KH' };
+const MACRO_NAME: Record<MacroKey, string> = { protein: 'Protein', fat: 'Fett', carbs: 'Kohlenhydrate' };
+const MACRO_SHORT: Record<MacroKey, string> = { protein: 'P', fat: 'F', carbs: 'KH' };
+const MACRO_STATUS = {
+  ok: { mark: '✓', text: 'erreicht' },
+  low: { mark: '↓', text: 'zu wenig' },
+  high: { mark: '↑', text: 'zu viel' },
+};
+
+/** Beschreibung für Tooltip und Screenreader, z. B. „Protein 87 g, Ziel ≥ 80 g: erreicht“ */
+function macroCheckText(macro: MacroKey, value: number, target: NutrientTarget): string {
+  const status = MACRO_STATUS[rateMacro(value, target)].text;
+  return `${MACRO_NAME[macro]} ${formatNumber(value)} g, Ziel ${macroGoalText(target)} g: ${status}`;
+}
+
+/** Ein Makro mit Ziel und Haken bzw. Pfeil, z. B. „87/≥ 80 g Protein ✓“; kurz: „P 87 ✓“ */
+export function MacroCheck({
+  macro,
+  value,
+  target,
+  short,
+}: {
+  macro: MacroKey;
+  value: number;
+  target: NutrientTarget;
+  short?: boolean;
+}) {
+  const status = rateMacro(value, target);
+  return (
+    <span className={`macro-check macro-check--${status}`} title={macroCheckText(macro, value, target)}>
+      {short ? (
+        <>
+          {MACRO_SHORT[macro]} {formatNumber(value)}
+        </>
+      ) : (
+        <>
+          {formatNumber(value)}
+          <span className="muted">/{macroGoalText(target)}</span> g {MACRO_LABEL[macro]}
+        </>
+      )}{' '}
+      <span className="macro-check__mark" aria-hidden="true">
+        {MACRO_STATUS[status].mark}
+      </span>
+      <span className="visually-hidden">{MACRO_STATUS[status].text}</span>
     </span>
   );
 }

@@ -1,5 +1,6 @@
 import type { NutrientKey, Person } from '../types';
 import { ageAt } from './dates';
+import { formatNumber } from './nutrition';
 
 export interface NutrientTarget {
   /** Mindestens anzustreben (Empfehlung/Schätzwert) */
@@ -10,14 +11,20 @@ export interface NutrientTarget {
   basis: string;
 }
 
+export type MacroKey = 'protein' | 'fat' | 'carbs';
+export const MACRO_KEYS: MacroKey[] = ['protein', 'fat', 'carbs'];
+
+/** Fett höchstens 35 % der Energie (DGE, EFSA) */
+const FAT_MAX_SHARE = 0.35;
+
 export interface PersonTargets {
   age: number;
   bmr: number;
   tdee: number;
   kcal: number;
   protein: number;
-  fatMin: number;
-  carbs: number;
+  /** Tagesziele für Protein, Fett und Kohlenhydrate in g */
+  macros: Record<MacroKey, NutrientTarget>;
   leanMass?: number;
   nutrients: Partial<Record<NutrientKey, NutrientTarget>>;
 }
@@ -96,19 +103,61 @@ export function computeTargets(p: Person, isoDate: string): PersonTargets {
   const kcal = p.kcalOverride ?? Math.round((tdee - p.deficitKcal) / 10) * 10;
   const leanMass = p.bodyFatPct ? p.weightKg * (1 - p.bodyFatPct / 100) : undefined;
   const protein = p.proteinOverride ?? Math.round((leanMass ?? p.weightKg) * p.proteinPerKg);
-  const fatMin = Math.round(p.weightKg * p.fatMinPerKg);
-  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fatMin * 9) / 4));
+  const macros = macroTargets(p, kcal, protein);
   return {
     age,
     bmr: Math.round(bmr),
     tdee: Math.round(tdee),
     kcal,
     protein,
-    fatMin,
-    carbs,
+    macros,
     leanMass: leanMass ? Math.round(leanMass * 10) / 10 : undefined,
     nutrients: microTargets(p, kcal),
   };
+}
+
+/**
+ * Makroziele: Protein mindestens das persönliche Ziel; Fett zwischen dem Mindestwert je kg und 35 % der Energie;
+ * Kohlenhydrate sind der Rest der Zielkalorien – je nachdem, wie viel Fett gegessen wird.
+ */
+function macroTargets(p: Person, kcal: number, protein: number): Record<MacroKey, NutrientTarget> {
+  const fatMin = Math.round(p.weightKg * p.fatMinPerKg);
+  const fatMax = Math.max(fatMin, Math.round((kcal * FAT_MAX_SHARE) / 9));
+  const carbsFor = (fat: number) => Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  return {
+    protein: { min: protein, basis: 'persönliches Ziel' },
+    fat: {
+      min: fatMin,
+      max: fatMax,
+      basis: `mindestens ${formatNumber(p.fatMinPerKg, 1)} g je kg Körpergewicht, höchstens 35 % der Energie (DGE)`,
+    },
+    carbs: { min: carbsFor(fatMax), max: carbsFor(fatMin), basis: 'Rest der Zielkalorien nach Protein und Fett' },
+  };
+}
+
+/**
+ * Bewertung eines Makros gegenüber dem Tagesziel, mit 10 % Spielraum in beide Richtungen. Protein hat keine
+ * Obergrenze: mehr als das Ziel gilt als erreicht.
+ */
+export function rateMacro(value: number, t: NutrientTarget): 'ok' | 'low' | 'high' {
+  if (t.min !== undefined && value < t.min * 0.9) return 'low';
+  if (t.max !== undefined && value > t.max * 1.1) return 'high';
+  return 'ok';
+}
+
+/** Kurzform eines Makroziels, z. B. „≥ 80“ oder „64–102“ (in g) */
+export function macroGoalText(t: NutrientTarget): string {
+  if (t.min !== undefined && t.max !== undefined) return `${formatNumber(t.min)}–${formatNumber(t.max)}`;
+  if (t.min !== undefined) return `≥ ${formatNumber(t.min)}`;
+  return `≤ ${formatNumber(t.max ?? 0)}`;
+}
+
+/** Nächste vorgegebene Aktivitätsstufe; liegt ein Wert genau dazwischen, die niedrigere. */
+export function nearestPal(pal: number): number {
+  const distance = (v: number) => Math.round(Math.abs(v - pal) * 1000);
+  let best = PAL_OPTIONS[0].value;
+  for (const o of PAL_OPTIONS) if (distance(o.value) < distance(best)) best = o.value;
+  return best;
 }
 
 /** Bewertung eines Ist-Werts gegenüber dem Ziel: Anteil am Mindestwert bzw. Überschreitung. */

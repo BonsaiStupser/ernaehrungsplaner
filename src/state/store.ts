@@ -16,6 +16,7 @@ import {
   turkeyMinceToChicken,
 } from './recipeFixes';
 import { DEFAULT_FILL_SLOTS, emptyWeek } from '../lib/planner';
+import { nearestPal } from '../lib/targets';
 import type { Ingredient, PantryItem, Person, PlanEntry, Recipe, ShoppingSettings, Slot, WeekPlan } from '../types';
 
 export const STORAGE_KEY = 'ernaehrungsplaner';
@@ -28,7 +29,7 @@ export const STORAGE_KEY = 'ernaehrungsplaner';
  * 6: keine Light-Produkte mehr (Frischkäse, Mozzarella, Kokosmilch, Joghurt in normaler Variante)
  * 7: vereinfacht – ohne Märkte (Packungen mit günstigstem Richtpreis), Meal Prep, Teller-Gewicht und Gewichtsverlauf
  * 8: Pute und Hähnchen in 400-g-Packungen, 400 g statt 800 g bzw. 600 g in den Rezepten
- * 9: kein Putenhack mehr, das Chili gibt es mit Hähnchen
+ * 9: kein Putenhack mehr (Chili mit Hähnchen), Aktivität nur noch als vorgegebene Stufe
  */
 export const DATA_VERSION = 9;
 
@@ -57,6 +58,7 @@ export function upgrade<T extends Partial<AppData>>(data: T): T {
   if (from < 7) out = simplifyV7(out);
   if (from < 8) out = smallerMeatV8(out);
   if (from < 9) out = withoutTurkeyMince(out);
+  if (from < 9) out = palFromOptions(out);
   out.version = DATA_VERSION;
   return out;
 }
@@ -498,6 +500,15 @@ function withoutTurkeyMince<T extends Partial<AppData>>(data: T): T {
       ]),
     );
   return out;
+}
+
+/** Version 9: Eigene Aktivitätswerte (PAL) gibt es nicht mehr; es gilt die nächste vorgegebene Stufe. */
+function palFromOptions<T extends Partial<AppData>>(data: T): T {
+  if (!data.persons) return data;
+  return {
+    ...data,
+    persons: data.persons.map((p) => (typeof p.pal === 'number' ? { ...p, pal: nearestPal(p.pal) } : p)),
+  };
 }
 
 function withWeek(plans: Record<string, WeekPlan>, weekStart: string): WeekPlan {

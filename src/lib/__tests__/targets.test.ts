@@ -4,8 +4,11 @@ import {
   deficitForKgPerWeek,
   goalWarnings,
   kgPerWeekForDeficit,
+  macroGoalText,
   matchingPreset,
+  nearestPal,
   presetPatch,
+  rateMacro,
   rateNutrient,
 } from '../targets';
 import { persons } from './fixtures';
@@ -35,6 +38,34 @@ describe('computeTargets', () => {
     const a = computeTargets({ ...w, menstruating: true }, '2026-12-07');
     const b = computeTargets({ ...w, menstruating: false }, '2026-12-07');
     expect(a.nutrients.iron!.min).toBeGreaterThan(b.nutrients.iron!.min!);
+  });
+
+  it('setzt Makroziele: Protein mindestens, Fett bis 35 % der Energie, Kohlenhydrate als Rest', () => {
+    const p = { ...persons[0], kcalOverride: 2400, proteinOverride: 120, weightKg: 80, fatMinPerKg: 0.8 };
+    const { macros } = computeTargets(p, '2026-12-07');
+    expect(macros.protein).toMatchObject({ min: 120 });
+    expect(macros.protein.max).toBeUndefined();
+    expect(macros.fat).toMatchObject({ min: 64, max: 93 }); // 35 % von 2.400 kcal = 840 kcal ≈ 93 g
+    // 2.400 − 480 (Protein) − 93·9 bzw. 64·9 kcal, je durch 4
+    expect(macros.carbs).toMatchObject({ min: 271, max: 336 });
+    expect(macroGoalText(macros.protein)).toBe('≥ 120');
+    expect(macroGoalText(macros.fat)).toBe('64–93');
+  });
+
+  it('bewertet Makros mit 10 % Spielraum; mehr Protein gilt als erreicht', () => {
+    expect(rateMacro(110, { min: 120, basis: '' })).toBe('ok');
+    expect(rateMacro(100, { min: 120, basis: '' })).toBe('low');
+    expect(rateMacro(300, { min: 120, basis: '' })).toBe('ok');
+    expect(rateMacro(100, { min: 64, max: 93, basis: '' })).toBe('ok');
+    expect(rateMacro(110, { min: 64, max: 93, basis: '' })).toBe('high');
+  });
+
+  it('wählt die nächste Aktivitätsstufe, genau dazwischen die niedrigere', () => {
+    expect(nearestPal(1.5)).toBe(1.5);
+    expect(nearestPal(1.55)).toBe(1.5);
+    expect(nearestPal(1.58)).toBe(1.6);
+    expect(nearestPal(1.0)).toBe(1.2);
+    expect(nearestPal(2.4)).toBe(1.9);
   });
 
   it('bewertet Nährstoffe gegen Mindest- und Höchstwerte', () => {

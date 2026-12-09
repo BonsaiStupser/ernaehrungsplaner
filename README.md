@@ -7,7 +7,7 @@ Der Planer läuft im Browser, ohne Server: als Web-App unter https://bonsaistups
 ## Funktionen
 
 - **Wochenplan**:
-  - Frühstück, Mittag, Abend und Snack für sieben Tage, als Wochenraster mit Tagesbilanz je Person. Gemessen wird immer am vollen Tagesziel, auch wenn nur zwei oder drei Mahlzeiten geplant sind; die Bilanz zeigt die Lücke („−300 kcal · Snack?“).
+  - Frühstück, Mittag, Abend und Snack für sieben Tage, als Wochenraster mit Tagesbilanz je Person. Gemessen wird immer am vollen Tagesziel, auch wenn nur zwei oder drei Mahlzeiten geplant sind; die Bilanz zeigt die Lücke („−300 kcal · Snack?“). Darunter stehen Protein, Fett und Kohlenhydrate mit ✓ (Ziel erreicht) oder ↓/↑ (zu wenig/zu viel, mit 10 % Spielraum); der Wochenschnitt zeigt sie mit Zielbereich.
   - Frühstücks- und Snackrezepte sind austauschbar.
   - Mahlzeiten lassen sich per Drag & Drop verschieben oder tauschen (nicht gesperrte oder gekochte, Hauptgerichte nur auf Mittag und Abend). Auf dem Handy geht das über „⋯“ → „Verschieben oder tauschen“.
   - Auf dem Handy zeigt der Plan einen Tag auf einmal; Wochentage oben antippen oder seitlich wischen.
@@ -29,7 +29,7 @@ Der Planer läuft im Browser, ohne Server: als Web-App unter https://bonsaistups
   - „Eingekauft“ übernimmt alles in den Vorrat.
 - **Vorrat**: Mengen mit Haltbarkeitsdatum. Grundvorrat wie Salz, Gewürze und Öl gilt als vorhanden, bis er als leer markiert wird.
 - **Personen**:
-  - Körperdaten, Aktivität, Kaloriendefizit, Protein- und Fettziele sowie feste tägliche Extras mit kcal (z. B. Whey nach dem Training).
+  - Körperdaten, Aktivität (feste Stufen von 1,2 bis 1,9), Kaloriendefizit, Protein- und Fettziele sowie feste tägliche Extras mit kcal (z. B. Whey nach dem Training).
   - Feste Aufteilung des Topfes auf die Teller (Standard: gleich viel).
   - Ziel-Vorlagen (Abnehmen, Gewicht halten, Muskelaufbau), Eingabe als kg pro Woche, Warnungen bei zu strengen Zielen und Erklärungen zu allen Werten.
 - **Zutaten**: Nährwerte, Haltbarkeit, Packungen und Preise ansehen und anpassen, eigene Zutaten anlegen.
