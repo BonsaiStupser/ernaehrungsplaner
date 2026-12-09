@@ -43,8 +43,8 @@
   "source": "USDA SR Legacy 171077: Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
   "packs": [
    {
-    "amount": 600.0,
-    "price": 5.99
+    "amount": 400.0,
+    "price": 4.49
    }
   ]
  },
@@ -92,8 +92,8 @@
   "source": "USDA SR Legacy 174515: Turkey, retail parts, breast, meat only, raw",
   "packs": [
    {
-    "amount": 800.0,
-    "price": 7.19
+    "amount": 400.0,
+    "price": 4.99
    }
   ]
  },

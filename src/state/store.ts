@@ -5,7 +5,14 @@ import { BASE_PLAN_START, DEFAULT_PERSONS, DEFAULT_SHOPPING } from '../data/defa
 import { seedIngredient, seedIngredientMap, seedRecipe, seedRecipeMap } from '../data/seed';
 import { addDays } from '../lib/dates';
 import { applyPackChanges, packAdjustments } from '../lib/packs';
-import { BULGUR_RECIPES, NORMAL_SALT, bulgurToCouscous, removeLight, removeSaltSaving } from './recipeFixes';
+import {
+  BULGUR_RECIPES,
+  NORMAL_SALT,
+  SMALLER_MEAT,
+  bulgurToCouscous,
+  removeLight,
+  removeSaltSaving,
+} from './recipeFixes';
 import { DEFAULT_FILL_SLOTS, emptyWeek } from '../lib/planner';
 import type { Ingredient, PantryItem, Person, PlanEntry, Recipe, ShoppingSettings, Slot, WeekPlan } from '../types';
 
@@ -18,8 +25,9 @@ export const STORAGE_KEY = 'ernaehrungsplaner';
  * 5: Packungen aufbrauchen, Couscous statt Bulgur, normales Rinderhack und normal gesalzene Rezepte
  * 6: keine Light-Produkte mehr (Frischkäse, Mozzarella, Kokosmilch, Joghurt in normaler Variante)
  * 7: vereinfacht – ohne Märkte (Packungen mit günstigstem Richtpreis), Meal Prep, Teller-Gewicht und Gewichtsverlauf
+ * 8: Pute und Hähnchen in 400-g-Packungen, 400 g statt 800 g bzw. 600 g in den Rezepten
  */
-export const DATA_VERSION = 7;
+export const DATA_VERSION = 8;
 
 /** Umbenannte Basisrezepte: alte ID → neue ID */
 const RENAMED_RECIPES: Record<string, string> = {
@@ -43,6 +51,7 @@ export function upgrade<T extends Partial<AppData>>(data: T): T {
   if (from < 5) out = catalogV5(out);
   if (from < 6) out = withoutLight(out);
   if (from < 7) out = simplifyV7(out);
+  if (from < 8) out = smallerMeatV8(out);
   out.version = DATA_VERSION;
   return out;
 }
@@ -389,6 +398,33 @@ function simplifyV7<T extends Partial<AppData>>(data: T): T {
           ),
         },
       ]),
+    );
+  return out;
+}
+
+/**
+ * Version 8: Pute und Hähnchen gibt es in 400-g-Packungen. Unveränderte Basiszutaten und -rezepte kommen aus den
+ * neuen Startdaten; in geänderten und eigenen Rezepten wird die alte Packungsmenge (800 g Pute, 600 g Hähnchen)
+ * zu 400 g. Andere Mengen und Mengen, die nur für eine Mahlzeit im Plan geändert wurden, bleiben.
+ */
+function smallerMeatV8<T extends Partial<AppData>>(data: T): T {
+  const out = { ...data };
+  if (data.ingredients) {
+    const ingredients = seedIngredientMap();
+    for (const i of Object.values(data.ingredients)) if (i.custom || i.modified) ingredients[i.id] = i;
+    out.ingredients = ingredients;
+  }
+  if (data.recipes)
+    out.recipes = Object.fromEntries(
+      Object.values(data.recipes).map((r) => {
+        const fresh = r.origin === 'basis' && !r.modified && seedRecipe(r.id);
+        if (fresh) return [r.id, fresh];
+        const ingredients = r.ingredients.map((i) => {
+          const [from, to] = SMALLER_MEAT[i.ingredientId] ?? [];
+          return from === i.amount ? { ...i, amount: to! } : i;
+        });
+        return [r.id, { ...r, ingredients }];
+      }),
     );
   return out;
 }

@@ -100,3 +100,13 @@ export const NORMAL_SALT: Record<string, Record<string, [number, number]>> = {
   'eier-paprika-kraeuterdip': { jodsalz: [0.6, 1] },
   'geroestete-kichererbsen-milch': { jodsalz: [0.6, 1] },
 };
+
+/**
+ * Kleinere Fleischpackungen (Version 8): Pute gab es nur als 800-g-, Hähnchen als 600-g-Packung, und Fleisch wird
+ * immer als ganze Packung verbraucht – das ergab 400 g bzw. 300 g pro Person. Jetzt je 400 g für 2 Portionen.
+ * Zutat → [bisherige Menge, neue Menge]; in geänderten Rezepten nur, wo noch genau die bisherige Menge steht.
+ */
+export const SMALLER_MEAT: Record<string, [number, number]> = {
+  putenbrust: [800, 400],
+  haehnchenbrust: [600, 400],
+};

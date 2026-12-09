@@ -32,7 +32,7 @@ describe('Packungen aufbrauchen', () => {
   it('rundet auf ganze Packungen: Frisches höchstens ±25 %, Fleisch immer', () => {
     const list: RecipeIngredient[] = [
       { ingredientId: 'zucchini', amount: 400, role: 'veg' },
-      { ingredientId: 'haehnchenbrust', amount: 300, role: 'protein' },
+      { ingredientId: 'haehnchenbrust', amount: 250, role: 'protein' },
       { ingredientId: 'paprika', amount: 300, role: 'veg' },
       { ingredientId: 'basmati', amount: 150, role: 'carb' },
       { ingredientId: 'rucola', amount: 100, role: 'veg', useUp: false },
@@ -40,9 +40,9 @@ describe('Packungen aufbrauchen', () => {
     const { changes, kept } = packAdjustments(list, ing);
     expect(changes.map((c) => [c.ingredientId, c.to])).toEqual([
       ['zucchini', 500],
-      ['haehnchenbrust', 600],
+      ['haehnchenbrust', 400],
     ]);
     expect(kept.map((k) => k.ingredientId)).toEqual(['paprika']);
-    expect(applyPackChanges(list, changes).map((i) => i.amount)).toEqual([500, 600, 300, 150, 100]);
+    expect(applyPackChanges(list, changes).map((i) => i.amount)).toEqual([500, 400, 300, 150, 100]);
   });
 });

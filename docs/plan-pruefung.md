@@ -4,36 +4,37 @@ Stand: Dezember 2026. Die Werte stammen aus `npm run analyze`. Grundlage sind di
 
 ## Was geändert wurde
 
-| Befund im Ausgangsplan                                                | Änderung                                                                                                                                          |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Es gab nur Gerichtnamen, keine Mengen, Zutaten oder Kochschritte.     | 111 vollständige Rezepte mit festen Mengen für 2 Portionen, Kochschritten und Tipps.                                                              |
-| Der Nährstoff-Check war nur eine grobe Schätzung.                     | Berechnung von 32 Nährstoffen aus USDA-Daten, pro Person und Tag.                                                                                 |
-| Minestrone wurde mit zwei Eiern serviert (passt geschmacklich nicht). | Dazu gibt es jetzt Hüttenkäse-Kräuterbrot.                                                                                                        |
-| W4-Mittwoch hatte zweimal Gurkensalat.                                | Lachs-Frikadellen kommen jetzt mit grünem Bohnensalat.                                                                                            |
-| Einige Snacks hatten zu wenig Eiweiß.                                 | Mit Hüttenkäse oder Skyr ergänzt.                                                                                                                 |
-| Angebrochene Packungen blieben übrig.                                 | Frisches und Konserven auf ganze Packungen gerundet (höchstens ±25 %), Fleisch immer ganze Packung. Lagerware wie Reis und Couscous wird gewogen. |
-| Bulgur                                                                | Durch Couscous ersetzt.                                                                                                                           |
-| Gekocht wird mit normalen Produkten.                                  | Normales Rinderhack, normale Sojasauce und übliche Salzmengen; Frischkäse, Mozzarella, Kokosmilch und Joghurt in normaler statt Light-Variante.   |
+| Befund im Ausgangsplan                                                                         | Änderung                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Es gab nur Gerichtnamen, keine Mengen, Zutaten oder Kochschritte.                              | 111 vollständige Rezepte mit festen Mengen für 2 Portionen, Kochschritten und Tipps.                                                              |
+| Der Nährstoff-Check war nur eine grobe Schätzung.                                              | Berechnung von 32 Nährstoffen aus USDA-Daten, pro Person und Tag.                                                                                 |
+| Minestrone wurde mit zwei Eiern serviert (passt geschmacklich nicht).                          | Dazu gibt es jetzt Hüttenkäse-Kräuterbrot.                                                                                                        |
+| W4-Mittwoch hatte zweimal Gurkensalat.                                                         | Lachs-Frikadellen kommen jetzt mit grünem Bohnensalat.                                                                                            |
+| Einige Snacks hatten zu wenig Eiweiß.                                                          | Mit Hüttenkäse oder Skyr ergänzt.                                                                                                                 |
+| Angebrochene Packungen blieben übrig.                                                          | Frisches und Konserven auf ganze Packungen gerundet (höchstens ±25 %), Fleisch immer ganze Packung. Lagerware wie Reis und Couscous wird gewogen. |
+| Pute (800-g-Packung) und Hähnchen (600-g-Packung) ergaben 400 g bzw. 300 g Fleisch pro Person. | Beide in 400-g-Packungen, also 200 g pro Person (15 Rezepte).                                                                                     |
+| Bulgur                                                                                         | Durch Couscous ersetzt.                                                                                                                           |
+| Gekocht wird mit normalen Produkten.                                                           | Normales Rinderhack, normale Sojasauce und übliche Salzmengen; Frischkäse, Mozzarella, Kokosmilch und Joghurt in normaler statt Light-Variante.   |
 
-## Ergebnis (Durchschnitt pro Tag über 4 Wochen, alle vier Mahlzeiten geplant)
+## Ergebnis (Durchschnitt pro Tag über 4 Wochen, alle vier Mahlzeiten geplant, Aufteilung 50 % / 50 %)
 
 | Nährstoff       | Person 1     | Ziel    | Person 2     | Ziel    |
 | --------------- | ------------ | ------- | ------------ | ------- |
-| Energie         | 2.596 kcal   | 2.630   | 2.124 kcal   | 1.990   |
-| Protein         | 207 g        | ≥ 80    | 170 g        | ≥ 63    |
-| Ballaststoffe   | 45 g         | 30      | 37 g         | 30      |
-| Natrium         | **3.409 mg** | ≤ 2.000 | **2.790 mg** | ≤ 2.000 |
-| Calcium         | 1.379 mg     | 1.000   | 1.128 mg     | 1.000   |
-| Eisen           | 23,2 mg      | 11      | 19,0 mg      | 16      |
-| Jod (Schätzung) | 230 µg       | 150     | 188 µg       | 150     |
-| Vitamin D       | **9,2 µg**   | 20      | **7,5 µg**   | 20      |
-| EPA + DHA       | 1.136 mg     | 250     | 930 mg       | 250     |
+| Energie         | 2.284 kcal   | 2.630   | 2.284 kcal   | 1.990   |
+| Protein         | 174 g        | ≥ 80    | 174 g        | ≥ 63    |
+| Ballaststoffe   | 41 g         | 30      | 41 g         | 30      |
+| Natrium         | **3.064 mg** | ≤ 2.000 | **3.064 mg** | ≤ 2.000 |
+| Calcium         | 1.250 mg     | 1.000   | 1.250 mg     | 1.000   |
+| Eisen           | 20,7 mg      | 11      | 20,7 mg      | 16      |
+| Jod (Schätzung) | 209 µg       | 150     | 209 µg       | 150     |
+| Vitamin D       | **8,3 µg**   | 20      | **8,3 µg**   | 20      |
+| EPA + DHA       | 1.029 mg     | 250     | 1.029 mg     | 250     |
 
 Alle anderen Vitamine und Mineralstoffe liegen bei beiden deutlich über 100 % des Referenzwerts.
 
 ## Bewertung und Empfehlungen
 
-- **Portionen:** Gekocht wird immer das ganze Rezept. Zur Zeit dieser Prüfung bekam jede Person einen Teller nach ihrem Kalorienbedarf (hier etwa 55 % / 45 %); inzwischen gilt eine feste Aufteilung (Standard 50 % / 50 %), einstellbar unter „Personen“. Mit nur zwei oder drei Mahlzeiten am Tag liegt die Energie entsprechend niedriger; die Tagesbilanz im Wochenplan zeigt die Lücke.
+- **Portionen:** Gekocht wird immer das ganze Rezept. Jede Person bekommt einen festen Anteil (Standard 50 % / 50 %, einstellbar unter „Personen“); deshalb sind die Werte oben für beide gleich. Wer weniger braucht, stellt dort einen kleineren Anteil ein. Mit nur zwei oder drei Mahlzeiten am Tag liegt die Energie entsprechend niedriger; die Tagesbilanz im Wochenplan zeigt die Lücke.
 - **Protein:** Die Rezepte sind eiweißreich. Die Startwerte (1,0 g/kg) werden deutlich überschritten, was für gesunde Erwachsene unbedenklich ist.
 - **Salz:** Die Rezepte sind normal gesalzen. Der Natriumwert liegt damit über dem Orientierungswert der DGE (6 g Salz ≈ 2.400 mg Natrium). Die größten Quellen sind Jodsalz, Sojasauce, Brühe, Hüttenkäse, Brot und Käse.
 - **Vitamin D:** Im Winter ist der Bedarf über Lebensmittel nicht zu decken, auch nicht mit zwei Portionen Fettfisch pro Woche. Den Spiegel ärztlich bestimmen lassen und nach Absprache ergänzen.

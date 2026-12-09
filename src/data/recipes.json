@@ -1671,7 +1671,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -2021,7 +2021,7 @@
     "ingredients": [
       {
         "ingredientId": "putenbrust",
-        "amount": 800,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -2560,7 +2560,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -2913,7 +2913,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -3279,7 +3279,7 @@
     "ingredients": [
       {
         "ingredientId": "putenbrust",
-        "amount": 800,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -3707,7 +3707,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -3975,7 +3975,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -4142,7 +4142,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -4480,7 +4480,7 @@
     "ingredients": [
       {
         "ingredientId": "putenbrust",
-        "amount": 800,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -4847,7 +4847,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -5092,7 +5092,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -5376,7 +5376,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -5746,7 +5746,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -6146,7 +6146,7 @@
     "ingredients": [
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {
@@ -6451,7 +6451,7 @@
       },
       {
         "ingredientId": "haehnchenbrust",
-        "amount": 600,
+        "amount": 400,
         "role": "protein"
       },
       {

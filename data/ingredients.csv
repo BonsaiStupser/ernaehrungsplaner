@@ -1,6 +1,6 @@
 id;name;fdc;scale;override;group;shop;shelf;piece_g;piece_label;iodine;staple;packs;use_up
-haehnchenbrust;Hähnchenbrustfilet;171077;1;;gefluegel;Fleisch & Fisch;2;;;1;;600@5.99;
-putenbrust;Putenbrustfilet;174515;1;;gefluegel;Fleisch & Fisch;2;;;1;;800@7.19;
+haehnchenbrust;Hähnchenbrustfilet;171077;1;;gefluegel;Fleisch & Fisch;2;;;1;;400@4.49;
+putenbrust;Putenbrustfilet;174515;1;;gefluegel;Fleisch & Fisch;2;;;1;;400@4.99;
 putenhack;Putenhackfleisch;172850;1;;gefluegel;Fleisch & Fisch;1;;;1;;400@3.99;
 putenaufschnitt;Putenbrust-Aufschnitt;171098;1;sodium=900;gefluegel;Kühlregal;7;;;2;;150@1.79;
 rinderhack;Rinderhackfleisch;174036;1;;rind;Fleisch & Fisch;1;;;1;;500@4.99;

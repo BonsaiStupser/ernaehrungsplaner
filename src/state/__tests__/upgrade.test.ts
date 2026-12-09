@@ -100,7 +100,7 @@ describe('Ältere Daten', () => {
       ingredients: [
         { ingredientId: 'bulgur', amount: 120, role: 'carb' },
         { ingredientId: 'jodsalz', amount: 1.2, role: 'extra' },
-        { ingredientId: 'haehnchenbrust', amount: 400, role: 'protein' },
+        { ingredientId: 'haehnchenbrust', amount: 300, role: 'protein' },
         { ingredientId: 'zucchini', amount: 400, role: 'veg' },
         { ingredientId: 'paprika', amount: 300, role: 'veg' },
       ],
@@ -146,7 +146,7 @@ describe('Ältere Daten', () => {
     expect(r.ingredients.map((i) => [i.ingredientId, i.amount])).toEqual([
       ['couscous', 120], // Lagerware: bleibt
       ['jodsalz', 2], // gekürzte Startmenge → normal
-      ['haehnchenbrust', 600], // Fleisch: ganze Packung
+      ['haehnchenbrust', 400], // Fleisch: ganze Packung, auch über 25 %
       ['zucchini', 500], // Frisches: ganze Packungen, höchstens ±25 %
       ['paprika', 300], // Rest wäre > 25 %: bleibt, im Plan je Mahlzeit anpassbar
     ]);
@@ -218,7 +218,7 @@ describe('Ältere Daten', () => {
       },
     } as unknown as Parameters<typeof upgrade>[0];
     const out = upgrade(old);
-    expect(out.version).toBe(7);
+    expect(out.version).toBe(DATA_VERSION);
     expect(out.ingredients!.gurke.packs).toEqual([
       { amount: 200, price: 0.5 },
       { amount: 400, price: 0.69 },
@@ -230,8 +230,61 @@ describe('Ältere Daten', () => {
     expect(out.plans!['2026-12-07'].days[0].abend).toEqual({ recipeId: base.id, cooked: true });
   });
 
-  it('lässt Daten in Version 7 unverändert', () => {
-    const recipes = { x: { ...SEED_RECIPES[0], id: 'x' } };
-    expect(upgrade({ version: 7, recipes }).recipes).toEqual(recipes);
+  it('Version 8: Pute und Hähnchen in 400-g-Packungen', () => {
+    const seedIng = (id: string) => SEED_INGREDIENTS.find((i) => i.id === id)!;
+    const wrap = SEED_RECIPES.find((r) => r.id === 'puten-wrap-hummus')!;
+    const meat = (r: Recipe) =>
+      r.ingredients.filter((i) => i.role === 'protein').map((i) => [i.ingredientId, i.amount]);
+    const withMeat = (r: Recipe, amounts: [string, number][]): Recipe => ({
+      ...r,
+      ingredients: [
+        ...amounts.map(([ingredientId, amount]) => ({ ingredientId, amount, role: 'protein' as const })),
+        ...r.ingredients.filter((i) => i.role !== 'protein'),
+      ],
+    });
+    const out = upgrade({
+      version: 7,
+      ingredients: {
+        putenbrust: { ...seedIng('putenbrust'), packs: [{ amount: 800, price: 7.19 }] },
+        haehnchenbrust: { ...seedIng('haehnchenbrust'), packs: [{ amount: 500, price: 5 }], modified: true },
+      },
+      recipes: {
+        // unverändertes Basisrezept mit alter Menge → aus den Startdaten
+        [wrap.id]: withMeat(wrap, [['putenbrust', 800]]),
+        // geändert: alte Packungsmengen werden 400 g, andere Mengen bleiben
+        'mein-wrap': withMeat({ ...wrap, id: 'mein-wrap', origin: 'eigen' }, [
+          ['putenbrust', 800],
+          ['haehnchenbrust', 600],
+        ]),
+        'mein-anderer': withMeat({ ...wrap, id: 'mein-anderer', origin: 'eigen' }, [['putenbrust', 500]]),
+      },
+      plans: {
+        '2026-12-07': {
+          weekStart: '2026-12-07',
+          days: [{ abend: { recipeId: wrap.id, amounts: { putenbrust: 700 } } }],
+        },
+      },
+    });
+    expect(out.ingredients!.putenbrust.packs).toEqual([{ amount: 400, price: 4.99 }]);
+    expect(out.ingredients!.haehnchenbrust.packs).toEqual([{ amount: 500, price: 5 }]);
+    expect(out.recipes![wrap.id]).toEqual(wrap);
+    expect(meat(wrap)).toEqual([['putenbrust', 400]]);
+    expect(meat(out.recipes!['mein-wrap'])).toEqual([
+      ['putenbrust', 400],
+      ['haehnchenbrust', 400],
+    ]);
+    expect(meat(out.recipes!['mein-anderer'])).toEqual([['putenbrust', 500]]);
+    expect(out.plans!['2026-12-07'].days[0].abend!.amounts).toEqual({ putenbrust: 700 });
+  });
+
+  it('lässt Daten in der aktuellen Version unverändert', () => {
+    const recipes = {
+      x: {
+        ...SEED_RECIPES[0],
+        id: 'x',
+        ingredients: [{ ingredientId: 'putenbrust', amount: 800, role: 'protein' as const }],
+      },
+    };
+    expect(upgrade({ version: DATA_VERSION, recipes }).recipes).toEqual(recipes);
   });
 });
