@@ -10,6 +10,8 @@ import type { AppData } from '../state/store';
 import type { Ingredient, Recipe } from '../types';
 
 export const SYNC_FILE = 'ernaehrungsplaner.json';
+/** Sync-Einstellung im localStorage; liegt bewusst außerhalb der Daten (Import und Zurücksetzen ändern sie nicht). */
+export const SYNC_KEY = 'ernaehrungsplaner-sync';
 const APP_ID = 'ernaehrungsplaner';
 const API = 'https://api.github.com';
 
@@ -66,6 +68,23 @@ export function fingerprint(text: string): string {
 
 export function dataFingerprint(data: AppData): string {
   return fingerprint(JSON.stringify(compactData(data)));
+}
+
+/**
+ * Nach einem App-Update werden die gespeicherten Daten beim Start auf die neue Version gebracht. Das ist keine
+ * Änderung des Nutzers: Waren die Daten vorher abgeglichen, gilt der neue Stand ebenfalls als abgeglichen. Sonst
+ * sähe der Abgleich hier eine Änderung, und eine echte Änderung auf dem anderen Gerät ergäbe einen Konflikt –
+ * obwohl der fremde Stand beim Übernehmen genauso auf die neue Version gebracht wird.
+ */
+export function keepSyncedAcrossUpgrade(before: AppData, after: AppData): void {
+  try {
+    const raw = localStorage.getItem(SYNC_KEY);
+    const config = raw ? (JSON.parse(raw) as { syncedHash?: string }) : null;
+    if (!config?.syncedHash || config.syncedHash !== dataFingerprint(before)) return;
+    localStorage.setItem(SYNC_KEY, JSON.stringify({ ...config, syncedHash: dataFingerprint(after) }));
+  } catch {
+    // Ohne localStorage oder mit beschädigter Einstellung: Abgleich wie bisher
+  }
 }
 
 export type SyncAction = 'noop' | 'pull' | 'push' | 'conflict';

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SYNC_FILE, makePayload, type SyncPayload } from '../../lib/sync';
-import { DATA_VERSION, exportData, initialData, useStore } from '../store';
+import { SYNC_FILE, SYNC_KEY, dataFingerprint, makePayload, type SyncPayload } from '../../lib/sync';
+import { DATA_VERSION, exportData, initialData, migrateStored, useStore } from '../store';
 import { connect, disconnect, loadConfig, resolveConflict, setupCode, setupNew, syncNow, useSyncStatus } from '../sync';
 
 /** Ein Gist im Speicher, der die GitHub-API nachahmt. */
@@ -85,6 +85,23 @@ describe('Sync-Ablauf', () => {
     expect(loadConfig()?.device).toBe('Android');
     expect(useSyncStatus.getState().state).toBe('idle');
     expect(exportData().favorites).toEqual(g.remote().data.favorites);
+  });
+
+  it('wertet das Anpassen der Daten nach einem App-Update nicht als eigene Änderung', async () => {
+    const g = fakeGist();
+    await setupNew('tok', 'iPhone');
+    // Abgeglichener Stand einer älteren App-Version (eigener Aktivitätswert, den Version 9 auf eine Stufe setzt)
+    const old = { ...exportData(), version: 8, persons: exportData().persons.map((p) => ({ ...p, pal: 1.55 })) };
+    localStorage.setItem(SYNC_KEY, JSON.stringify({ ...loadConfig(), syncedHash: dataFingerprint(old) }));
+    // Inzwischen hat das andere Gerät (schon mit neuer App) etwas geändert
+    g.otherDevice((d) => (d.favorites = ['vom-anderen']));
+
+    // App startet mit der neuen Version: gespeicherte Daten werden angepasst und geladen
+    useStore.setState(migrateStored(JSON.parse(JSON.stringify(old)), 8));
+    expect(useStore.getState().persons[0].pal).toBe(1.5);
+    await syncNow();
+    expect(useSyncStatus.getState().state).toBe('idle');
+    expect(useStore.getState().favorites).toEqual(['vom-anderen']);
   });
 
   it('übernimmt keinen Stand einer neueren App-Version', async () => {

@@ -56,7 +56,7 @@ Der gemeinsame Stand liegt in einem geheimen [GitHub Gist](https://gist.github.c
 2. Auf dem ersten Gerät unter „Daten“ → „Sync zwischen Geräten“ → „Neu einrichten“ den Token eintragen. Die App legt den Gist mit dem aktuellen Stand an.
 3. „Code kopieren“ und den Einrichtungscode (`EP1.…`, enthält Token und Gist-ID) z. B. per Messenger auf das zweite Gerät schicken. Dort unter „Mit Code verbinden“ einfügen. Ein Link würde nicht reichen, weil die Home-Bildschirm-App auf dem iPhone einen eigenen Speicher hat.
 
-Danach gleicht die App automatisch ab: beim Öffnen, wenn sie wieder in den Vordergrund kommt, alle zwei Minuten und zwei Sekunden nach jeder Änderung. Haben beide Geräte seit dem letzten Abgleich etwas geändert, wird nichts überschrieben. Die App fragt dann, welcher Stand gelten soll. Unveränderte mitgelieferte Rezepte und Zutaten werden nicht übertragen; sie kommen aus der App selbst. Der Token liegt nur im Browser der beiden Geräte. Wer ihn kennt, kann die Gists des Kontos lesen und ändern, deshalb den Code nicht weitergeben.
+Danach gleicht die App automatisch ab: beim Öffnen, wenn sie wieder in den Vordergrund kommt, alle zwei Minuten und zwei Sekunden nach jeder Änderung. Haben beide Geräte seit dem letzten Abgleich etwas geändert, wird nichts überschrieben. Die App fragt dann, welcher Stand gelten soll. Dass eine neue App-Version gespeicherte Daten beim Start anpasst, zählt dabei nicht als Änderung. Unveränderte mitgelieferte Rezepte und Zutaten werden nicht übertragen; sie kommen aus der App selbst. Der Token liegt nur im Browser der beiden Geräte. Wer ihn kennt, kann die Gists des Kontos lesen und ändern, deshalb den Code nicht weitergeben.
 
 ## Starten
 

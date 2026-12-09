@@ -5,6 +5,7 @@ import { BASE_PLAN_START, DEFAULT_PERSONS, DEFAULT_SHOPPING } from '../data/defa
 import { seedIngredient, seedIngredientMap, seedRecipe, seedRecipeMap } from '../data/seed';
 import { addDays } from '../lib/dates';
 import { applyPackChanges, packAdjustments } from '../lib/packs';
+import { keepSyncedAcrossUpgrade } from '../lib/sync';
 import {
   BULGUR_RECIPES,
   NORMAL_SALT,
@@ -732,11 +733,23 @@ export const useStore = create<AppData & AppActions>()(
     {
       name: STORAGE_KEY,
       version: DATA_VERSION,
-      migrate: (persisted, version) => upgrade({ ...(persisted as Partial<AppData>), version }) as AppData,
+      migrate: migrateStored,
       partialize: (s) => pickData(s),
     },
   ),
 );
+
+/**
+ * Gespeicherte Daten einer älteren App-Version beim Start auf den aktuellen Stand bringen. Waren sie abgeglichen,
+ * gilt der neue Stand ebenfalls als abgeglichen (siehe {@link keepSyncedAcrossUpgrade}).
+ */
+export function migrateStored(persisted: unknown, version: number): AppData {
+  const before = { ...(persisted as Partial<AppData>), version };
+  const after = upgrade(before) as AppData;
+  // So wie die Daten nach dem Laden exportiert werden: Startwerte ergänzt, nur Datenfelder
+  keepSyncedAcrossUpgrade(before as AppData, pickData({ ...initialData(), ...after }));
+  return after;
+}
 
 export function exportData(): AppData {
   return pickData(useStore.getState());

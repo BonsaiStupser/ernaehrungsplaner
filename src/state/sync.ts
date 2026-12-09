@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand';
 import {
+  SYNC_KEY,
   SyncError,
   createGist,
   dataFingerprint,
@@ -19,8 +20,6 @@ import {
 } from '../lib/sync';
 import { DATA_VERSION, exportData, normalizeData, useStore } from './store';
 
-/** Liegt bewusst außerhalb der Daten: Import und Zurücksetzen ändern die Sync-Einstellung nicht. */
-export const SYNC_KEY = 'ernaehrungsplaner-sync';
 const PUSH_DELAY_MS = 2000;
 const POLL_MS = 120_000;
 
